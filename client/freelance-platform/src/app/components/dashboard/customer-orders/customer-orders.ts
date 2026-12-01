@@ -38,6 +38,29 @@ export class CustomerOrdersComponent implements OnInit {
     return this.assignments().filter((row) => row.task_id === taskId);
   }
 
+  protected formatDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return 'недавно';
+    }
+    return new Intl.DateTimeFormat('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+    }).format(date);
+  }
+
+  protected initials(name: string, id: number): string {
+    const source = name?.trim();
+    if (!source) {
+      return `#${id}`;
+    }
+    return source
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
+  }
+
   protected selectActor(taskId: number, actorId: number): void {
     this.actionPending.set(true);
     this.tasksApi.selectActor(taskId, actorId).subscribe({

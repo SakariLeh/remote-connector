@@ -1,4 +1,6 @@
-<a class="back-link" [routerLink]="task() ? ['/works', task()!.task_category_id] : '/'">← К категории</a>
+<a class="back-link" [routerLink]="task() ? ['/works', task()!.task_category_id] : '/'">
+  <span aria-hidden="true">←</span> Вернуться к категории
+</a>
 
 @if (loading()) {
   <section class="topic-heading">
@@ -18,66 +20,110 @@
     <a class="back-link" routerLink="/">Вернуться к направлениям</a>
   </section>
 } @else if (task(); as selected) {
-  <section class="topic-heading">
-    <p class="eyebrow">{{ selected.task_category_name }}</p>
-    <h1>{{ selected.title }}</h1>
-    <p>{{ selected.description }}</p>
-    <p class="meta">{{ selected.price }} ₽ · {{ statusLabel[selected.status] }}</p>
+  <article class="order-detail">
+    <header class="order-summary">
+      <div class="order-status-row">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-label">{{ statusLabel[selected.status] }}</span>
+        <span class="summary-meta">{{ selected.task_category_name }} · Опубликован {{ formatDate(selected.created_at) }}</span>
+      </div>
+      <div class="summary-main">
+        <h1>{{ selected.title }}</h1>
+        <div class="order-price">
+          <strong>{{ selected.price }}</strong>
+          <span>₽</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="order-card">
+      <h2>Описание задачи</h2>
+      <p class="order-description">{{ selected.description }}</p>
+      <h3>Параметры заказа</h3>
+      <div class="tag-list">
+        <span>{{ selected.task_category_name }}</span>
+        <span>{{ statusLabel[selected.status] }}</span>
+      </div>
+    </section>
 
     @if (actionError()) {
       <p class="message error" role="alert">{{ actionError() }}</p>
     }
 
     @if (!auth.user()) {
-      <p class="notice"><a routerLink="/auth">Войти</a>, чтобы откликнуться.</p>
+      <section class="response-card">
+        <p class="notice"><a routerLink="/auth">Войти</a>, чтобы откликнуться на этот заказ.</p>
+      </section>
     } @else if (isPublisher(selected)) {
-      <div class="actions">
-        <button type="button" [disabled]="pending()" (click)="setStatus(selected.id, 'in_progress')">В работе</button>
-        <button type="button" [disabled]="pending()" (click)="setStatus(selected.id, 'completed')">Выполнен</button>
-      </div>
-      @if (assignments().length === 0) {
-        <p class="notice">Откликов пока нет.</p>
-      } @else {
-        <ul class="responses">
-          @for (row of assignments(); track row.id) {
-            <li>
-              <span>{{ row.actor_name || ('Исполнитель #' + row.actor_id) }} · {{ actorStatusLabel[row.actor_status] }}</span>
-              @if (row.rating != null) {
-                <span>Оценка: {{ row.rating }}/5</span>
-              }
-              @if (row.actor_status === 1 && selected.actor_id !== row.actor_id) {
-                <button type="button" [disabled]="pending()" (click)="selectActor(selected.id, row.actor_id)">
-                  Выбрать
-                </button>
-              }
-              @if (selected.actor_id === row.actor_id) {
-                <select
-                  [value]="row.rating ?? ''"
-                  [disabled]="pending()"
-                  (change)="rateActor(selected.id, +$any($event.target).value)"
-                  aria-label="Оценка исполнителя"
-                >
-                  <option value="" disabled>Оценить</option>
-                  <option [value]="1">1</option>
-                  <option [value]="2">2</option>
-                  <option [value]="3">3</option>
-                  <option [value]="4">4</option>
-                  <option [value]="5">5</option>
-                </select>
-              }
-            </li>
+      <section class="responses-section">
+        <div class="responses-heading">
+          <h2>Отклики исполнителей ({{ assignments().length }})</h2>
+          @if (assignments().length > 0) {
+            <span>Выберите исполнителя для заказа</span>
           }
-        </ul>
-      }
+        </div>
+
+        <div class="publisher-actions">
+          <button type="button" class="secondary-button" [disabled]="pending()" (click)="setStatus(selected.id, 'in_progress')">В работе</button>
+          <button type="button" class="secondary-button" [disabled]="pending()" (click)="setStatus(selected.id, 'completed')">Выполнен</button>
+        </div>
+
+        @if (assignments().length === 0) {
+          <div class="empty-responses">Откликов пока нет.</div>
+        } @else {
+          <ul class="responses">
+            @for (row of assignments(); track row.id) {
+              <li class="candidate-card" [class.candidate-selected]="selected.actor_id === row.actor_id">
+                <span class="candidate-avatar" aria-hidden="true">{{ initials(row.actor_name, row.actor_id) }}</span>
+                <div class="candidate-info">
+                  <div class="candidate-name-row">
+                    <strong>{{ row.actor_name || ('Исполнитель #' + row.actor_id) }}</strong>
+                    @if (selected.actor_id === row.actor_id) {
+                      <span class="selected-badge">Выбранный исполнитель</span>
+                    }
+                  </div>
+                  <p>{{ actorStatusLabel[row.actor_status] }}{{ row.rating != null ? (' · Оценка: ' + row.rating + '/5') : '' }}</p>
+                </div>
+                <div class="candidate-actions">
+                  @if (row.actor_status === 1 && selected.actor_id !== row.actor_id) {
+                    <button type="button" [disabled]="pending()" (click)="selectActor(selected.id, row.actor_id)">✓ Выбрать исполнителя</button>
+                  }
+                  @if (selected.actor_id === row.actor_id) {
+                    <select
+                      [value]="row.rating ?? ''"
+                      [disabled]="pending()"
+                      (change)="rateActor(selected.id, +$any($event.target).value)"
+                      aria-label="Оценка исполнителя"
+                    >
+                      <option value="" disabled>Оценить</option>
+                      <option [value]="1">1</option>
+                      <option [value]="2">2</option>
+                      <option [value]="3">3</option>
+                      <option [value]="4">4</option>
+                      <option [value]="5">5</option>
+                    </select>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
     } @else if (mine(); as my) {
-      @if (my.actor_status === 1) {
-        <p class="notice">Вы откликнулись.</p>
-        <button type="button" [disabled]="pending()" (click)="decline(selected.id)">Отказаться</button>
-      } @else {
-        <p class="notice">{{ actorStatusLabel[my.actor_status] }}</p>
-      }
+      <section class="response-card">
+        @if (my.actor_status === 1) {
+          <div class="response-status">Вы откликнулись на этот заказ</div>
+          <p>Ожидайте решения заказчика</p>
+          <button type="button" class="secondary-button" [disabled]="pending()" (click)="decline(selected.id)">Отказаться</button>
+        } @else {
+          <div class="response-status">{{ actorStatusLabel[my.actor_status] }}</div>
+        }
+      </section>
     } @else {
-      <button type="button" [disabled]="pending()" (click)="subscribe(selected.id)">Откликнуться</button>
+      <section class="response-card">
+        <p>Готовы взяться за этот заказ?</p>
+        <button type="button" [disabled]="pending()" (click)="subscribe(selected.id)">Откликнуться</button>
+      </section>
     }
-  </section>
+  </article>
 }
