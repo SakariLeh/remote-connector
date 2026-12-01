@@ -1,0 +1,86 @@
+<section class="executor-responses">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ text.title }}</h1>
+      <p class="page-subtitle">{{ text.subtitle }}</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="list-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="list-status">{{ text.loading }}</p>
+  } @else if (assignments().length === 0) {
+    <p class="list-status">{{ text.empty }}</p>
+  } @else {
+    <div class="sub-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 'all'"
+        [attr.aria-selected]="activeTab() === 'all'"
+        (click)="setTab('all')"
+      >
+        {{ text.tabs.all }} ({{ assignments().length }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 1"
+        [attr.aria-selected]="activeTab() === 1"
+        (click)="setTab(1)"
+      >
+        {{ text.tabs.accepted }} ({{ countAccepted() }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 2"
+        [attr.aria-selected]="activeTab() === 2"
+        (click)="setTab(2)"
+      >
+        {{ text.tabs.declined }} ({{ countDeclined() }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 3"
+        [attr.aria-selected]="activeTab() === 3"
+        (click)="setTab(3)"
+      >
+        {{ text.tabs.completed }} ({{ countCompleted() }})
+      </button>
+    </div>
+
+    @if (filtered().length === 0) {
+      <p class="list-status">{{ text.filteredEmpty }}</p>
+    } @else {
+      <ul class="response-list">
+        @for (row of filtered(); track row.id) {
+          <li class="response-card">
+            <div class="response-main">
+              <span class="badge" [class]="statusClass(row.actor_status)">
+                {{ actorStatusLabel[row.actor_status] }}
+              </span>
+              <a class="response-title" [routerLink]="['/tasks', row.task_id]">
+                {{ text.orderPrefix }}{{ row.task_id }}
+              </a>
+              @if (row.rating != null) {
+                <span class="response-rating">Оценка: {{ row.rating }}/5</span>
+              }
+            </div>
+            <a class="response-link" [routerLink]="['/tasks', row.task_id]">
+              {{ text.openTask }}
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

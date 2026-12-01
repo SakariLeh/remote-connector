@@ -18,6 +18,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'dashboard/**',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'works/:id',
     renderMode: RenderMode.Client,
   },

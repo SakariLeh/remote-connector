@@ -7,6 +7,9 @@ import { TaskComponent } from './task-component/task-component';
 import { WorkCategoryComponent } from './work-category-component/work-category-component';
 import { AuthService } from './services/auth-service';
 import { UserDashboardComponent } from './components/dashboard/user-dashboard';
+import { ExecutorBoardComponent } from './components/dashboard/executor-board/executor-board';
+import { ExecutorResponsesComponent } from './components/dashboard/executor-responses/executor-responses';
+import { CustomerOrdersComponent } from './components/dashboard/customer-orders/customer-orders';
 
 const requireUser: CanActivateFn = () =>
   inject(AuthService).user() ? true : inject(Router).createUrlTree(['/auth']);
@@ -23,7 +26,6 @@ const requirePasswordChangeHandled: CanActivateFn = () => {
 const requireGuest: CanActivateFn = () =>
   inject(AuthService).user() ? inject(Router).createUrlTree(['/profile']) : true;
 
-
 const rootRedirectGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -34,12 +36,22 @@ const rootRedirectGuard: CanActivateFn = () => {
   return auth.user()?.requires_password_change
     ? router.createUrlTree(['/profile'])
     : router.createUrlTree(['/dashboard']);
-}
+};
 
 export const routes: Routes = [
-  { path: '', canActivate: [rootRedirectGuard], children: []},
+  { path: '', canActivate: [rootRedirectGuard], children: [] },
   { path: 'landing', component: HomeComponent },
-  { path: 'dashboard', component: UserDashboardComponent, canActivate: [requireUser, requirePasswordChangeHandled] },
+  {
+    path: 'dashboard',
+    component: UserDashboardComponent,
+    canActivate: [requireUser, requirePasswordChangeHandled],
+    children: [
+      { path: '', redirectTo: 'executor', pathMatch: 'full' },
+      { path: 'executor', component: ExecutorBoardComponent, data: { role: 'executor' } },
+      { path: 'executor/responses', component: ExecutorResponsesComponent, data: { role: 'executor' } },
+      { path: 'customer', component: CustomerOrdersComponent, data: { role: 'customer' } },
+    ],
+  },
   { path: 'works/:id', component: WorkCategoryComponent },
   { path: 'tasks/:id', component: TaskComponent },
   { path: 'auth', component: AuthComponent, canActivate: [requireGuest] },

@@ -3,7 +3,6 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DashboardStateService } from './services/dashboard-state-service';
 import { AuthService } from './services/auth-service';
 import type { UserRole } from './components/dashboard/types';
 
@@ -15,7 +14,6 @@ import type { UserRole } from './components/dashboard/types';
 })
 export class App {
   protected readonly authService = inject(AuthService);
-  private readonly dashboardState = inject(DashboardStateService);
   protected readonly isDashboard = signal(false);
   protected readonly isHome = signal(false);
   protected readonly userMenuOpen = signal(false);
@@ -50,8 +48,8 @@ export class App {
   }
 
   protected openCabinet(role: UserRole): void {
-    this.dashboardState.setRole(role);
     this.closeUserMenu();
+    void this.router.navigate(['/dashboard', role]);
   }
 
   logout(): void {

@@ -1,4 +1,16 @@
 <section class="executor-board">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ text.feedTitle }}</h1>
+      <p class="page-subtitle">{{ text.feedSubtitle }}</p>
+    </div>
+    @if (!loading()) {
+      <div class="found-count">
+        {{ text.foundCount }} <strong>{{ feed().length }}</strong>
+      </div>
+    }
+  </header>
+
   @if (error()) {
     <p class="list-error" role="alert">{{ error() }}</p>
   }
@@ -6,106 +18,148 @@
   @if (loading()) {
     <p class="list-status">{{ text.loading }}</p>
   } @else {
-    <h1>{{ text.responsesTitle }}</h1>
-    @if (assignments().length === 0) {
-      <p class="list-status">{{ text.responsesEmpty }}</p>
-    } @else {
-      <ul class="task-list">
-        @for (row of assignments(); track row.id) {
-          <li class="task-card">
-            <a [routerLink]="['/tasks', row.task_id]">{{ text.orderPrefix }}{{ row.task_id }}</a>
-            <p>{{ actorStatusLabel[row.actor_status] }}</p>
-          </li>
-        }
-      </ul>
-    }
+    <div class="grid-layout">
+      <aside class="filter-sidebar card">
+        <div class="filter-section">
+          <div class="filter-section-title">{{ text.filters.categories }}</div>
+          @if (categoriesError()) {
+            <p class="list-error" role="alert">{{ categoriesError() }}</p>
+          } @else if (categories().length === 0) {
+            <p class="list-status">{{ text.filters.categoriesLoading }}</p>
+          } @else {
+            <div class="filter-options">
+              <button
+                type="button"
+                class="filter-option"
+                [class.selected]="selectedCategoryIds().length === 0"
+                (click)="selectAllCategories()"
+              >
+                <span>{{ text.filters.allCategories }}</span>
+              </button>
+              @for (category of categories(); track category.id) {
+                <button
+                  type="button"
+                  class="filter-option"
+                  [class.selected]="isCategorySelected(category.id)"
+                  (click)="toggleCategory(category.id)"
+                >
+                  <span>{{ category.name }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
 
-    <h2>{{ text.feedTitle }}</h2>
-
-    <div class="feed-filters">
-      <h3>{{ text.filters.title }}</h3>
-
-      <fieldset class="filter-group">
-        <legend>{{ text.filters.categories }}</legend>
-        @if (categoriesError()) {
-          <p class="list-error" role="alert">{{ categoriesError() }}</p>
-        } @else if (categories().length === 0) {
-          <p class="list-status">{{ text.filters.categoriesLoading }}</p>
-        } @else {
-          <div class="category-options">
-            @for (category of categories(); track category.id) {
-              <label class="category-option">
-                <input
-                  type="checkbox"
-                  [checked]="isCategorySelected(category.id)"
-                  (change)="toggleCategory(category.id, $any($event.target).checked)"
-                />
-                <span>{{ category.name }}</span>
-              </label>
+        <div class="filter-section filter-divider">
+          <div class="filter-section-title">{{ text.filters.budget }}</div>
+          <div class="filter-options">
+            @for (option of budgetOptions; track option.id) {
+              <button
+                type="button"
+                class="filter-option"
+                [class.selected]="budgetPreset() === option.id"
+                (click)="selectBudget(option.id)"
+              >
+                <span>{{ option.label }}</span>
+              </button>
             }
           </div>
+
+          @if (budgetPreset() === 'custom') {
+            <div class="custom-price-row">
+              <label class="price-field">
+                <span>{{ text.filters.priceFrom }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  [(ngModel)]="priceMin"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="onCustomPriceInput()"
+                />
+              </label>
+              <label class="price-field">
+                <span>{{ text.filters.priceTo }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  [(ngModel)]="priceMax"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="onCustomPriceInput()"
+                />
+              </label>
+            </div>
+          }
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button type="button" class="reset-btn" (click)="resetFilters()">
+            {{ text.filters.reset }}
+          </button>
         }
-      </fieldset>
+      </aside>
 
-      <div class="filter-row">
-        <label>
-          {{ text.filters.priceFrom }}
-          <input
-            type="number"
-            min="0"
-            step="1"
-            [(ngModel)]="priceMin"
-            [ngModelOptions]="{ standalone: true }"
-          />
-        </label>
-        <label>
-          {{ text.filters.priceTo }}
-          <input
-            type="number"
-            min="0"
-            step="1"
-            [(ngModel)]="priceMax"
-            [ngModelOptions]="{ standalone: true }"
-          />
-        </label>
+      <div class="feed-column">
+        <div class="feed-toolbar">
+          @if (state.catalogSearch()) {
+            <span class="active-search">
+              Поиск: <strong>«{{ state.catalogSearch() }}»</strong>
+            </span>
+          }
+          <label class="sort-control">
+            <span>{{ text.filters.sort }}</span>
+            <select
+              [(ngModel)]="sortKey"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="onSortChange()"
+            >
+              <option value="created_at:desc">{{ text.filters.sortCreatedDesc }}</option>
+              <option value="price:asc">{{ text.filters.sortPriceAsc }}</option>
+              <option value="price:desc">{{ text.filters.sortPriceDesc }}</option>
+            </select>
+          </label>
+        </div>
+
+        @if (feedLoading()) {
+          <p class="list-status">{{ text.loading }}</p>
+        } @else if (feed().length === 0) {
+          <p class="list-status">{{ text.feedEmpty }}</p>
+        } @else {
+          <ul class="order-list">
+            @for (task of feed(); track task.id) {
+              <li class="card order-card">
+                <div class="order-card-top">
+                  <div class="order-head-left">
+                    <div class="order-badges">
+                      <span class="badge badge-open">{{ statusLabel[task.status] }}</span>
+                      <span class="order-meta">
+                        {{ task.task_category_name }} · {{ task.created_at | date: 'dd.MM.yyyy' }}
+                      </span>
+                      @if (appliedTaskIds().has(task.id)) {
+                        <span class="badge badge-pending">{{ text.appliedBadge }}</span>
+                      }
+                    </div>
+                    <a class="order-title" [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+                  </div>
+                  <div class="order-budget">{{ task.price | number: '1.0-0' }} ₽</div>
+                </div>
+
+                @if (task.description) {
+                  <p class="order-excerpt">{{ task.description }}</p>
+                }
+
+                <div class="order-card-footer">
+                  <span class="order-id">#{{ task.id }}</span>
+                  <a class="order-open-link" [routerLink]="['/tasks', task.id]">
+                    {{ text.openTask }}
+                  </a>
+                </div>
+              </li>
+            }
+          </ul>
+        }
       </div>
-
-      <div class="filter-row">
-        <label>
-          {{ text.filters.sort }}
-          <select [(ngModel)]="sortKey" [ngModelOptions]="{ standalone: true }">
-            <option value="created_at:desc">{{ text.filters.sortCreatedDesc }}</option>
-            <option value="price:asc">{{ text.filters.sortPriceAsc }}</option>
-            <option value="price:desc">{{ text.filters.sortPriceDesc }}</option>
-          </select>
-        </label>
-        <label>
-          {{ text.filters.logic }}
-          <select [(ngModel)]="filterLogic" [ngModelOptions]="{ standalone: true }">
-            <option value="and">{{ text.filters.logicAnd }}</option>
-            <option value="or">{{ text.filters.logicOr }}</option>
-          </select>
-        </label>
-      </div>
-
-      <button type="button" [disabled]="feedLoading()" (click)="applyFilters()">
-        {{ text.filters.apply }}
-      </button>
     </div>
-
-    @if (feedLoading()) {
-      <p class="list-status">{{ text.loading }}</p>
-    } @else if (feed().length === 0) {
-      <p class="list-status">{{ text.feedEmpty }}</p>
-    } @else {
-      <ul class="task-list">
-        @for (task of feed(); track task.id) {
-          <li class="task-card">
-            <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
-            <p>{{ task.task_category_name }} · {{ task.price }} ₽ · {{ statusLabel[task.status] }}</p>
-          </li>
-        }
-      </ul>
-    }
   }
 </section>
