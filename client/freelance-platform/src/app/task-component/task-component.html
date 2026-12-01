@@ -1,5 +1,5 @@
-<a class="back-link" [routerLink]="task() ? ['/works', task()!.task_category_id] : '/'">
-  <span aria-hidden="true">←</span> Вернуться к категории
+<a class="back-link" href="/dashboard" (click)="backToMyTasks($event)">
+  <span aria-hidden="true">←</span> Вернуться к моим задачам
 </a>
 
 @if (loading()) {

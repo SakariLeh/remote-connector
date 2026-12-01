@@ -17,8 +17,6 @@
   background: var(--dashboard-danger-bg);
 }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 .task-list {
   display: grid;
   gap: 1rem;
@@ -203,18 +201,6 @@
 .task-card button:disabled {
   cursor: wait;
   opacity: 0.65;
-=======
-@media (max-width: 960px) {
-  .metrics-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
->>>>>>> d38e07a808b76b5e38eb3f482ad49a00fd68db0b
 }
 
 @media (max-width: 640px) {
@@ -243,55 +229,4 @@
   .task-actions button {
     flex: 1;
   }
-=======
-.task-list {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.task-card {
-  display: grid;
-  gap: 0.45rem;
-  padding: 1rem;
-  border: 1px solid var(--dashboard-border);
-  border-radius: var(--dashboard-radius);
-  background: var(--dashboard-surface);
-}
-
-.task-card a {
-  color: var(--dashboard-text);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.task-card p {
-  margin: 0;
-  color: var(--dashboard-muted);
-}
-
-.task-actions,
-.assignment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.task-card button {
-  padding: 0.4rem 0.7rem;
-  border: 0;
-  border-radius: var(--dashboard-radius-sm);
-  background: var(--dashboard-accent);
-  color: var(--dashboard-on-accent);
-  font: inherit;
-  cursor: pointer;
-}
-
-.task-card button:disabled {
-  cursor: wait;
-  opacity: 0.65;
->>>>>>> d0e65e27fa24746c012b3840aa61c61358fccb81
 }

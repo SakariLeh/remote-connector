@@ -17,7 +17,6 @@
     <ul class="task-list">
       @for (task of published(); track task.id) {
         <li class="task-card">
-<<<<<<< HEAD
           <header class="task-summary">
             <div class="task-kicker">
               <span class="status-dot" aria-hidden="true"></span>
@@ -70,32 +69,6 @@
               </button>
             </div>
           </div>
-=======
-          <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
-          <p>{{ task.price }} ₽ · {{ statusLabel[task.status] }}</p>
-          <div class="task-actions">
-            <button type="button" [disabled]="actionPending()" (click)="setStatus(task.id, 'in_progress')">
-              {{ text.inProgress }}
-            </button>
-            <button type="button" [disabled]="actionPending()" (click)="setStatus(task.id, 'completed')">
-              {{ text.completed }}
-            </button>
-          </div>
-          @for (row of assignmentsFor(task.id); track row.id) {
-            <div class="assignment">
-              <span>{{ text.actorPrefix }}{{ row.actor_name || ('#' + row.actor_id) }} · {{ actorStatusLabel[row.actor_status] }}{{ row.rating != null ? (' · Оценка: ' + row.rating + '/5') : '' }}</span>
-              @if (row.actor_status === 1 && task.actor_id !== row.actor_id) {
-                <button
-                  type="button"
-                  [disabled]="actionPending()"
-                  (click)="selectActor(task.id, row.actor_id)"
-                >
-                  {{ text.selectActor }}
-                </button>
-              }
-            </div>
-          }
->>>>>>> d0e65e27fa24746c012b3840aa61c61358fccb81
         </li>
       }
     </ul>

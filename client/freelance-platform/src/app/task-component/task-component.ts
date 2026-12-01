@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../services/auth-service';
+import { DashboardStateService } from '../services/dashboard-state-service';
 import {
   ACTOR_STATUS_LABEL,
   TASK_STATUS_LABEL,
@@ -21,7 +22,9 @@ import {
 })
 export class TaskComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly tasksApi = inject(TaskService);
+  private readonly dashboardState = inject(DashboardStateService);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -46,6 +49,12 @@ export class TaskComponent implements OnInit {
       return;
     }
     this.load(id);
+  }
+
+  protected backToMyTasks(event: Event): void {
+    event.preventDefault();
+    this.dashboardState.setRole('customer');
+    void this.router.navigate(['/dashboard']);
   }
 
   protected isPublisher(task: Task): boolean {
