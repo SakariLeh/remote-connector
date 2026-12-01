@@ -1,9 +1,17 @@
 import { Component, inject, signal, viewChild } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, firstValueFrom } from 'rxjs';
 import { HeaderComponent } from './header/header';
-import { CustomerOrdersComponent } from './customer-orders/customer-orders';
-import { ExecutorBoardComponent } from './executor-board/executor-board';
 import { DASHBOARD_TEXT } from './dashboard-text';
+import type { UserRole } from './types';
 import { AuthService } from '../../services/auth-service';
 import { DashboardStateService } from '../../services/dashboard-state-service';
 import { MessagesService } from '../../services/messages-service';
@@ -12,7 +20,7 @@ import { UserService } from '../../services/user-service';
 
 @Component({
   selector: 'app-user-dashboard',
-  imports: [HeaderComponent, CustomerOrdersComponent, ExecutorBoardComponent],
+  imports: [HeaderComponent, RouterOutlet, RouterLink, RouterLinkActive],
   standalone: true,
   templateUrl: './user-dashboard.html',
   styleUrl: './user-dashboard.css',
@@ -22,9 +30,22 @@ export class UserDashboardComponent {
   private readonly auth = inject(AuthService);
   private readonly notificationsService = inject(NotificationsService);
   private readonly messagesService = inject(MessagesService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly state = inject(DashboardStateService);
+  protected readonly text = DASHBOARD_TEXT;
   protected readonly error = signal<string | null>(null);
   private readonly dashboardHeader = viewChild.required(HeaderComponent);
+
+  constructor() {
+    this.syncRoleFromRoute();
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.syncRoleFromRoute());
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -39,6 +60,14 @@ export class UserDashboardComponent {
     } catch (error) {
       console.error('Unable to load dashboard data.', error);
       this.error.set(DASHBOARD_TEXT.errors.load);
+    }
+  }
+
+  private syncRoleFromRoute(): void {
+    const role = (this.route.firstChild?.snapshot.data['role'] as UserRole | undefined) ?? 'executor';
+    if (this.state.role() !== role) {
+      this.state.setRole(role);
+      this.state.setCatalogSearch('');
     }
   }
 }

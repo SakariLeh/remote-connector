@@ -97,9 +97,7 @@ export class HeaderComponent {
   readonly logout = (): void => this.auth.logout();
 
   search(query: string): void {
-    if (this.state.role() === 'executor') {
-      this.state.setCatalogSearch(query);
-    }
+    this.state.setCatalogSearch(query);
   }
 
   @HostListener('document:click', ['$event'])
