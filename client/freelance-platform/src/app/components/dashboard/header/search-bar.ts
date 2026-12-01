@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, effect, inject, output, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, output, viewChild } from '@angular/core';
 import { DashboardStateService } from '../../../services/dashboard-state-service';
 import { DASHBOARD_TEXT } from '../dashboard-text';
 
@@ -26,7 +26,6 @@ import { DASHBOARD_TEXT } from '../dashboard-text';
         <input
           #searchInput
           type="search"
-          [value]="query"
           [placeholder]="placeholder"
           [attr.aria-label]="text.search.label"
           (input)="query = searchInput.value"
@@ -43,12 +42,6 @@ export class SearchBarComponent {
   protected readonly text = DASHBOARD_TEXT;
   protected query = '';
   protected expanded = false;
-
-  constructor() {
-    effect(() => {
-      this.query = this.state.catalogSearch();
-    });
-  }
 
   protected get placeholder(): string {
     return this.text.search[this.state.role()];

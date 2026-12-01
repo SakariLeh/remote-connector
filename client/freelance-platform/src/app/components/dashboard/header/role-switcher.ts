@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { DashboardStateService } from '../../../services/dashboard-state-service';
 import { DASHBOARD_TEXT } from '../dashboard-text';
 import type { UserRole } from '../types';
@@ -47,11 +46,10 @@ import type { UserRole } from '../types';
 })
 export class RoleSwitcherComponent {
   protected readonly state = inject(DashboardStateService);
-  private readonly router = inject(Router);
   protected readonly text = DASHBOARD_TEXT;
 
   select(role: UserRole): void {
-    void this.router.navigate(['/dashboard', role]);
+    this.state.setRole(role);
   }
 
   onArrow(event: KeyboardEvent, role: UserRole): void {

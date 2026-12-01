@@ -1,42 +1,16 @@
-<div class="user-dashboard" [attr.data-role]="state.role()">
+<div class="user-dashboard">
   <app-dashboard-header #dashboardHeader />
-
-  <nav class="dashboard-subnav" [attr.aria-label]="text.dashboard.content">
-    <div class="subnav-inner">
-      @if (state.role() === 'executor') {
-        <a
-          class="subnav-tab"
-          routerLink="/dashboard/executor"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
-          {{ text.nav.executorFeed }}
-        </a>
-        <a
-          class="subnav-tab"
-          routerLink="/dashboard/executor/responses"
-          routerLinkActive="active"
-        >
-          {{ text.nav.executorResponses }}
-        </a>
-      } @else {
-        <a
-          class="subnav-tab"
-          routerLink="/dashboard/customer"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
-          {{ text.nav.customerOrders }}
-        </a>
-      }
-    </div>
-  </nav>
-
   @if (error()) {
     <p class="dashboard-error" role="alert">{{ error() }}</p>
   }
-
-  <main class="dashboard-main">
-    <router-outlet />
-  </main>
+  <div class="dashboard-body">
+    <aside class="dashboard-sidebar-slot" aria-hidden="true"></aside>
+    <main class="dashboard-main">
+      @if (state.role() === 'customer') {
+        <app-customer-orders />
+      } @else {
+        <app-executor-board />
+      }
+    </main>
+  </div>
 </div>

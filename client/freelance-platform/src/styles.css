@@ -49,26 +49,6 @@
   --dashboard-shadow: 0 16px 38px rgb(20 30 55 / 14%);
 }
 
-[data-role='executor'] {
-  --dashboard-accent: #10b981;
-  --dashboard-accent-strong: #059669;
-}
-
-:root[data-theme='light'] [data-role='executor'] {
-  --dashboard-accent: #059669;
-  --dashboard-accent-strong: #047857;
-}
-
-[data-role='customer'] {
-  --dashboard-accent: #3b82f6;
-  --dashboard-accent-strong: #2563eb;
-}
-
-:root[data-theme='light'] [data-role='customer'] {
-  --dashboard-accent: #2563eb;
-  --dashboard-accent-strong: #1d4ed8;
-}
-
 html,
 body {
   margin: 0;

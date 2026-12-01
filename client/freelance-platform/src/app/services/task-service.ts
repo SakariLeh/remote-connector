@@ -2,7 +2,10 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
 
+export type FilterLogic = 'and' | 'or';
+
 export interface TaskQueryOptions {
+  logic?: FilterLogic;
   filters?: string[];
   sorts?: string[];
 }
@@ -138,6 +141,9 @@ export class TaskService {
 
   private toQueryParams(options: TaskQueryOptions): HttpParams {
     let params = new HttpParams();
+    if (options.logic) {
+      params = params.set('logic', options.logic);
+    }
     for (const filter of options.filters ?? []) {
       params = params.append('filter', filter);
     }
