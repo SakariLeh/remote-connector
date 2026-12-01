@@ -1,11 +1,9 @@
 <section class="customer-orders">
-  <header class="page-header">
-    <div>
-      <h1 class="page-title">{{ text.title }}</h1>
-      <p class="page-subtitle">{{ text.subtitle }}</p>
-    </div>
-    <app-create-order (created)="load()" />
-  </header>
+  <div class="section-heading">
+    <h1>{{ text.title }}</h1>
+  </div>
+
+  <app-create-order (created)="load()" />
 
   @if (error()) {
     <p class="list-error" role="alert">{{ error() }}</p>
@@ -13,164 +11,38 @@
 
   @if (loading()) {
     <p class="list-status">{{ text.loading }}</p>
+  } @else if (published().length === 0) {
+    <p class="list-status">{{ text.empty }}</p>
   } @else {
-    <div class="metrics-grid">
-      <div class="card metric-card">
-        <div class="metric-label">{{ text.metrics.active }}</div>
-        <div class="metric-value">{{ activeCount() }}</div>
-      </div>
-      <div class="card metric-card">
-        <div class="metric-label">{{ text.metrics.open }}</div>
-        <div class="metric-value">{{ openCount() }}</div>
-      </div>
-      <div class="card metric-card">
-        <div class="metric-label">{{ text.metrics.responses }}</div>
-        <div class="metric-value metric-accent">{{ responsesCount() }}</div>
-      </div>
-      <div class="card metric-card">
-        <div class="metric-label">{{ text.metrics.completed }}</div>
-        <div class="metric-value">{{ completedCount() }}</div>
-      </div>
-    </div>
-
-    @if (published().length === 0) {
-      <p class="list-status">{{ text.empty }}</p>
-    } @else {
-      <div class="toolbar-row">
-        <div class="sub-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            class="sub-tab"
-            [class.active]="activeTab() === 'all'"
-            [attr.aria-selected]="activeTab() === 'all'"
-            (click)="setTab('all')"
-          >
-            {{ text.tabs.all }} ({{ published().length }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="sub-tab"
-            [class.active]="activeTab() === 'open'"
-            [attr.aria-selected]="activeTab() === 'open'"
-            (click)="setTab('open')"
-          >
-            {{ text.tabs.open }} ({{ openCount() }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="sub-tab"
-            [class.active]="activeTab() === 'in_work'"
-            [attr.aria-selected]="activeTab() === 'in_work'"
-            (click)="setTab('in_work')"
-          >
-            {{ text.tabs.inWork }} ({{ inWorkCount() }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="sub-tab"
-            [class.active]="activeTab() === 'completed'"
-            [attr.aria-selected]="activeTab() === 'completed'"
-            (click)="setTab('completed')"
-          >
-            {{ text.tabs.completed }} ({{ completedCount() }})
-          </button>
-        </div>
-
-        @if (state.catalogSearch()) {
-          <span class="active-search">
-            Поиск: <strong>«{{ state.catalogSearch() }}»</strong>
-          </span>
-        }
-      </div>
-
-      @if (filteredTasks().length === 0) {
-        <p class="list-status">{{ text.filteredEmpty }}</p>
-      } @else {
-        <ul class="order-list">
-          @for (task of filteredTasks(); track task.id) {
-            <li class="card order-card">
-              <div class="order-card-top">
-                <div class="order-head-left">
-                  <div class="order-badges">
-                    <span class="badge" [class]="statusClass(task.status)">
-                      {{ statusLabel[task.status] }}
-                    </span>
-                    <span class="order-meta">
-                      {{ task.task_category_name }} · {{ task.created_at | date: 'dd.MM.yyyy' }}
-                    </span>
-                  </div>
-                  <a class="order-title" [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
-                </div>
-                <div class="order-budget">{{ task.price | number: '1.0-0' }} ₽</div>
-              </div>
-
-              @if (task.description) {
-                <p class="order-excerpt">{{ task.description }}</p>
+    <ul class="task-list">
+      @for (task of published(); track task.id) {
+        <li class="task-card">
+          <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+          <p>{{ task.price }} ₽ · {{ statusLabel[task.status] }}</p>
+          <div class="task-actions">
+            <button type="button" [disabled]="actionPending()" (click)="setStatus(task.id, 'in_progress')">
+              {{ text.inProgress }}
+            </button>
+            <button type="button" [disabled]="actionPending()" (click)="setStatus(task.id, 'completed')">
+              {{ text.completed }}
+            </button>
+          </div>
+          @for (row of assignmentsFor(task.id); track row.id) {
+            <div class="assignment">
+              <span>{{ text.actorPrefix }}{{ row.actor_name || ('#' + row.actor_id) }} · {{ actorStatusLabel[row.actor_status] }}{{ row.rating != null ? (' · Оценка: ' + row.rating + '/5') : '' }}</span>
+              @if (row.actor_status === 1 && task.actor_id !== row.actor_id) {
+                <button
+                  type="button"
+                  [disabled]="actionPending()"
+                  (click)="selectActor(task.id, row.actor_id)"
+                >
+                  {{ text.selectActor }}
+                </button>
               }
-
-              @if (assignmentsFor(task.id).length > 0) {
-                <div class="assignments-block">
-                  @for (row of assignmentsFor(task.id); track row.id) {
-                    <div class="assignment">
-                      <span>
-                        {{ text.actorPrefix }}{{ row.actor_name || ('#' + row.actor_id) }} ·
-                        {{ actorStatusLabel[row.actor_status] }}
-                        @if (row.rating != null) {
-                          · Оценка: {{ row.rating }}/5
-                        }
-                      </span>
-                      @if (row.actor_status === 1 && task.actor_id !== row.actor_id) {
-                        <button
-                          type="button"
-                          class="btn-primary"
-                          [disabled]="actionPending()"
-                          (click)="selectActor(task.id, row.actor_id)"
-                        >
-                          {{ text.selectActor }}
-                        </button>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-
-              <div class="order-card-footer">
-                <div class="task-actions">
-                  <button
-                    type="button"
-                    class="btn-secondary"
-                    [disabled]="actionPending()"
-                    (click)="setStatus(task.id, 'in_progress')"
-                  >
-                    {{ text.inProgress }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-secondary"
-                    [disabled]="actionPending()"
-                    (click)="setStatus(task.id, 'completed')"
-                  >
-                    {{ text.completed }}
-                  </button>
-                </div>
-
-                <div class="footer-right">
-                  <span class="responses-meta">
-                    {{ text.responsesCount }} <strong>{{ assignmentsFor(task.id).length }}</strong>
-                  </span>
-                  <a class="order-open-link" [routerLink]="['/tasks', task.id]">
-                    {{ text.openTask }}
-                  </a>
-                </div>
-              </div>
-            </li>
+            </div>
           }
-        </ul>
+        </li>
       }
-    }
+    </ul>
   }
 </section>
