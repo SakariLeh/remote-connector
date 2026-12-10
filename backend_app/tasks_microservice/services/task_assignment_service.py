@@ -27,6 +27,12 @@ class TaskAssignmentService:
         task = await self.task_repo.get_task_by_id(task_id)
         if not task:
             raise ValueError("Task not found")
+        if task.status in (
+            TaskStatusTypes.IN_PROGRESS,
+            TaskStatusTypes.COMPLETED,
+            TaskStatusTypes.CANCELED,
+        ):
+            raise ValueError("Task is not accepting assignments")
         if task.publisher_id == actor_id:
             raise ValueError("Publisher cannot subscribe to own task")
 
@@ -53,11 +59,20 @@ class TaskAssignmentService:
         if not assignment:
             raise ValueError("Assignment not found")
 
+        task = await self.task_repo.get_task_entity_by_id(task_id)
+        if not task:
+            raise ValueError("Task not found")
+        if task.status in (
+            TaskStatusTypes.IN_PROGRESS,
+            TaskStatusTypes.COMPLETED,
+            TaskStatusTypes.CANCELED,
+        ):
+            raise ValueError("Task can no longer be declined")
+
         assignment.actor_status = int(TaskActorStatusTypes.DECLINED)
         result = await self.task_assignment_repo.update_task_assignment(assignment)
 
-        task = await self.task_repo.get_task_entity_by_id(task_id)
-        if task and task.actor_id == actor_id:
+        if task.actor_id == actor_id:
             task.actor_id = None
             task.status = TaskStatusTypes.NEW
             task.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -71,6 +86,12 @@ class TaskAssignmentService:
             raise ValueError("Task not found")
         if task.publisher_id != publisher_id:
             raise ValueError("Only publisher can select actor")
+        if task.status in (
+            TaskStatusTypes.IN_PROGRESS,
+            TaskStatusTypes.COMPLETED,
+            TaskStatusTypes.CANCELED,
+        ):
+            raise ValueError("Task is not accepting an executor")
 
         assignment = await self.task_assignment_repo.get_task_assignment_entity(
             actor_id, task_id
@@ -89,6 +110,38 @@ class TaskAssignmentService:
         if response is None:
             raise ValueError("Assignment could not be loaded")
         return response
+
+    async def cancel_actor(
+        self, task_id: int, publisher_id: int, actor_id: int
+    ) -> TaskAssignmentResponseDTO:
+        task = await self.task_repo.get_task_entity_by_id(task_id)
+        if not task:
+            raise ValueError("Task not found")
+        if task.publisher_id != publisher_id:
+            raise ValueError("Only publisher can cancel an executor")
+        if task.status in (
+            TaskStatusTypes.IN_PROGRESS,
+            TaskStatusTypes.COMPLETED,
+            TaskStatusTypes.CANCELED,
+        ):
+            raise ValueError("Executor can only be canceled before work starts")
+
+        assignment = await self.task_assignment_repo.get_task_assignment_entity(
+            actor_id, task_id
+        )
+        if not assignment:
+            raise ValueError("Assignment not found")
+        if assignment.actor_status != int(TaskActorStatusTypes.ACCEPTED):
+            raise ValueError("Only an active response can be canceled")
+
+        assignment.actor_status = int(TaskActorStatusTypes.CANCELED)
+        result = await self.task_assignment_repo.update_task_assignment(assignment)
+        if task.actor_id == actor_id:
+            task.actor_id = None
+            task.status = TaskStatusTypes.NEW
+            task.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            await self.task_repo.update_task(task)
+        return result
 
     async def rate_actor(
         self,

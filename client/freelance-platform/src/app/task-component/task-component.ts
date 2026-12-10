@@ -96,6 +96,14 @@ export class TaskComponent implements OnInit {
     this.run(this.tasksApi.selectActor(taskId, actorId), taskId);
   }
 
+  protected cancelActor(taskId: number, actorId: number): void {
+    this.run(this.tasksApi.cancelActor(taskId, actorId), taskId);
+  }
+
+  protected cancelTask(taskId: number): void {
+    this.run(this.tasksApi.cancelTask(taskId), taskId);
+  }
+
   protected rateActor(taskId: number, rating: number): void {
     this.run(this.tasksApi.rateActor(taskId, rating), taskId);
   }

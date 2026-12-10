@@ -55,10 +55,23 @@ class TaskService:
             )
         )
 
-    async def update_task(self, dto: TaskRequestDTO) -> TaskResponseDTO:
+    async def update_task(
+        self, dto: TaskRequestDTO, publisher_id: int
+    ) -> TaskResponseDTO:
         existing = await self.task_repo.get_task_entity_by_id(dto.id)
         if not existing:
             raise ValueError("Task not found")
+        if existing.publisher_id != publisher_id:
+            raise ValueError("Only publisher can update task")
+        if existing.status in (TaskStatusTypes.CANCELED, TaskStatusTypes.COMPLETED):
+            raise ValueError("A canceled or completed task cannot be changed")
+        if dto.status == TaskStatusTypes.CANCELED:
+            raise ValueError("Use the task cancellation action")
+        if (
+            existing.status == TaskStatusTypes.IN_PROGRESS
+            and dto.status not in (None, TaskStatusTypes.IN_PROGRESS, TaskStatusTypes.COMPLETED)
+        ):
+            raise ValueError("An in-progress task cannot return to an earlier status")
 
         if dto.title is not None:
             existing.title = dto.title
@@ -78,6 +91,26 @@ class TaskService:
         existing.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
         updated = await self.task_repo.update_task(existing)
+        if not updated:
+            raise ValueError("Task not found")
+        return updated
+
+    async def cancel_task(self, task_id: int, publisher_id: int) -> TaskResponseDTO:
+        task = await self.task_repo.get_task_entity_by_id(task_id)
+        if not task:
+            raise ValueError("Task not found")
+        if task.publisher_id != publisher_id:
+            raise ValueError("Only publisher can cancel task")
+        if task.status in (
+            TaskStatusTypes.IN_PROGRESS,
+            TaskStatusTypes.COMPLETED,
+            TaskStatusTypes.CANCELED,
+        ):
+            raise ValueError("Task can only be canceled before work starts")
+
+        task.status = TaskStatusTypes.CANCELED
+        task.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        updated = await self.task_repo.update_task(task)
         if not updated:
             raise ValueError("Task not found")
         return updated

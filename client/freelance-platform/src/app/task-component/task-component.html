@@ -46,6 +46,13 @@
       </div>
     </section>
 
+    @if (!isPublisher(selected)) {
+      <section class="order-card customer-card">
+        <h2>Заказчик</h2>
+        <p>{{ selected.publisher_name || ('Заказчик #' + selected.publisher_id) }}</p>
+      </section>
+    }
+
     @if (actionError()) {
       <p class="message error" role="alert">{{ actionError() }}</p>
     }
@@ -63,10 +70,13 @@
           }
         </div>
 
-        <div class="publisher-actions">
-          <button type="button" class="secondary-button" [disabled]="pending()" (click)="setStatus(selected.id, 'in_progress')">В работе</button>
-          <button type="button" class="secondary-button" [disabled]="pending()" (click)="setStatus(selected.id, 'completed')">Выполнен</button>
-        </div>
+        @if (selected.status === 'new' || selected.status === 'assigned') {
+          <div class="publisher-actions">
+            <button type="button" class="secondary-button" [disabled]="pending()" (click)="setStatus(selected.id, 'in_progress')">В работе</button>
+            <button type="button" class="secondary-button" [disabled]="pending()" (click)="setStatus(selected.id, 'completed')">Выполнен</button>
+            <button type="button" class="secondary-button" [disabled]="pending()" (click)="cancelTask(selected.id)">Отменить заказ</button>
+          </div>
+        }
 
         @if (assignments().length === 0) {
           <div class="empty-responses">Откликов пока нет.</div>
@@ -89,6 +99,9 @@
                     <button type="button" [disabled]="pending()" (click)="selectActor(selected.id, row.actor_id)">✓ Выбрать исполнителя</button>
                   }
                   @if (selected.actor_id === row.actor_id) {
+                    @if (selected.status === 'new' || selected.status === 'assigned') {
+                      <button type="button" class="secondary-button" [disabled]="pending()" (click)="cancelActor(selected.id, row.actor_id)">Отказаться от исполнителя</button>
+                    }
                     <select
                       [value]="row.rating ?? ''"
                       [disabled]="pending()"

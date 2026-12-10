@@ -55,18 +55,33 @@
                       </button>
                     } @else if (task.actor_id === row.actor_id) {
                       <span class="selected-label">Выбран</span>
+                      @if (canCancel(task)) {
+                        <button
+                          type="button"
+                          class="secondary-button"
+                          [disabled]="actionPending()"
+                          (click)="cancelActor(task.id, row.actor_id)"
+                        >
+                          Отказаться от исполнителя
+                        </button>
+                      }
                     }
                   </li>
                 }
               </ul>
             }
             <div class="task-actions">
-              <button type="button" class="secondary-button" [disabled]="actionPending()" (click)="setStatus(task.id, 'in_progress')">
-                {{ text.inProgress }}
-              </button>
-              <button type="button" class="secondary-button" [disabled]="actionPending()" (click)="setStatus(task.id, 'completed')">
-                {{ text.completed }}
-              </button>
+              @if (canCancel(task)) {
+                <button type="button" class="secondary-button" [disabled]="actionPending()" (click)="setStatus(task.id, 'in_progress')">
+                  {{ text.inProgress }}
+                </button>
+                <button type="button" class="secondary-button" [disabled]="actionPending()" (click)="setStatus(task.id, 'completed')">
+                  {{ text.completed }}
+                </button>
+                <button type="button" class="secondary-button" [disabled]="actionPending()" (click)="cancelTask(task.id)">
+                  Отменить заказ
+                </button>
+              }
             </div>
           </div>
         </li>

@@ -230,6 +230,43 @@ async def select_actor(
 
 @require_auth
 @tasks_router.post(
+    "/{task_id}/cancel-actor",
+    response_model=TaskAssignmentResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="Cancel executor assignment",
+)
+async def cancel_actor(
+    task_id: int,
+    dto: TaskSelectActorDTO,
+    current_user: CurrentUser = Depends(get_current_user),
+    service: TaskAssignmentService = Depends(_get_task_assignment_service),
+) -> TaskAssignmentResponseDTO:
+    try:
+        return await service.cancel_actor(task_id, current_user.user_id, dto.actor_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+
+
+@require_auth
+@tasks_router.post(
+    "/{task_id}/cancel",
+    response_model=TaskResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="Cancel task",
+)
+async def cancel_task(
+    task_id: int,
+    current_user: CurrentUser = Depends(get_current_user),
+    service: TaskService = Depends(_get_task_service),
+) -> TaskResponseDTO:
+    try:
+        return await service.cancel_task(task_id, current_user.user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+
+
+@require_auth
+@tasks_router.post(
     "/{task_id}/rating",
     response_model=TaskAssignmentResponseDTO,
     status_code=status.HTTP_200_OK,
@@ -289,10 +326,11 @@ async def get_tasks(
 )
 async def update_task(
     dto: TaskRequestDTO,
+    current_user: CurrentUser = Depends(get_current_user),
     service: TaskService = Depends(_get_task_service),
 ) -> TaskResponseDTO:
     try:
-        return await service.update_task(dto)
+        return await service.update_task(dto, current_user.user_id)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 

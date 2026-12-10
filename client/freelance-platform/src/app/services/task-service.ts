@@ -10,7 +10,13 @@ export interface TaskQueryOptions {
   sorts?: string[];
 }
 
-export type TaskStatus = 'new' | 'assigned' | 'in_progress' | 'completed' | 'rejected';
+export type TaskStatus =
+  | 'new'
+  | 'assigned'
+  | 'in_progress'
+  | 'completed'
+  | 'rejected'
+  | 'canceled';
 
 export interface Task {
   id: number;
@@ -64,12 +70,14 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   in_progress: 'В работе',
   completed: 'Выполнен',
   rejected: 'Отклонён',
+  canceled: 'Отменён',
 };
 
 export const ACTOR_STATUS_LABEL: Record<number, string> = {
   1: 'Отклик',
   2: 'Отказ',
   3: 'Выполнен',
+  4: 'Отменён',
 };
 
 @Injectable({ providedIn: 'root' })
@@ -110,6 +118,16 @@ export class TaskService {
 
   decline(taskId: number): Observable<TaskAssignment> {
     return this.read(this.http.post<TaskAssignment>(`/tasks/${taskId}/decline`, {}));
+  }
+
+  cancelActor(taskId: number, actorId: number): Observable<TaskAssignment> {
+    return this.read(
+      this.http.post<TaskAssignment>(`/tasks/${taskId}/cancel-actor`, { actor_id: actorId }),
+    );
+  }
+
+  cancelTask(taskId: number): Observable<Task> {
+    return this.read(this.http.post<Task>(`/tasks/${taskId}/cancel`, {}));
   }
 
   selectActor(taskId: number, actorId: number): Observable<TaskAssignment> {

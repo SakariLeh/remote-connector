@@ -14,6 +14,7 @@ from backend_app.shared.querying import (
 from backend_app.tasks_microservice.DTO import TaskResponseDTO
 from backend_app.tasks_microservice.entities import TaskCategoryEntity, TaskEntity
 from backend_app.tasks_microservice.querying import task_query_fields
+from backend_app.tasks_microservice.types import TaskStatusTypes
 
 
 def _to_response(task: TaskEntity, category_name: str, publisher_name: str) -> TaskResponseDTO:
@@ -63,7 +64,12 @@ class TaskRepository:
         return await self._many(_with_category())
 
     async def get_unassigned_tasks(self) -> Sequence[TaskResponseDTO]:
-        return await self._many(_with_category().where(TaskEntity.actor_id.is_(None)))
+        return await self._many(
+            _with_category().where(
+                TaskEntity.actor_id.is_(None),
+                TaskEntity.status != TaskStatusTypes.CANCELED,
+            )
+        )
 
     async def query_open_tasks(
         self,
@@ -76,6 +82,7 @@ class TaskRepository:
         stmt = _with_category().where(
             TaskEntity.actor_id.is_(None),
             TaskEntity.publisher_id != exclude_publisher_id,
+            TaskEntity.status != TaskStatusTypes.CANCELED,
         )
         fields = task_query_fields()
         stmt = apply_filters(stmt, clauses, logic, fields)

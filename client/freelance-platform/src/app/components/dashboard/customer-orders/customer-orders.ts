@@ -75,6 +75,38 @@ export class CustomerOrdersComponent implements OnInit {
     });
   }
 
+  protected cancelActor(taskId: number, actorId: number): void {
+    this.actionPending.set(true);
+    this.tasksApi.cancelActor(taskId, actorId).subscribe({
+      next: () => {
+        this.actionPending.set(false);
+        this.load();
+      },
+      error: (message: string) => {
+        this.error.set(message);
+        this.actionPending.set(false);
+      },
+    });
+  }
+
+  protected cancelTask(taskId: number): void {
+    this.actionPending.set(true);
+    this.tasksApi.cancelTask(taskId).subscribe({
+      next: () => {
+        this.actionPending.set(false);
+        this.load();
+      },
+      error: (message: string) => {
+        this.error.set(message);
+        this.actionPending.set(false);
+      },
+    });
+  }
+
+  protected canCancel(task: Task): boolean {
+    return task.status === 'new' || task.status === 'assigned';
+  }
+
   protected setStatus(taskId: number, status: Extract<TaskStatus, 'in_progress' | 'completed'>): void {
     this.actionPending.set(true);
     this.tasksApi.update({ id: taskId, status }).subscribe({

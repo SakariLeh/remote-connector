@@ -7,3 +7,4 @@ class TaskStatusTypes(str, Enum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     REJECTED = "rejected"
+    CANCELED = "canceled"
