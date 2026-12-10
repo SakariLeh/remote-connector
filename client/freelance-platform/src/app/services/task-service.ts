@@ -15,6 +15,7 @@ export type TaskStatus = 'new' | 'assigned' | 'in_progress' | 'completed' | 'rej
 export interface Task {
   id: number;
   publisher_id: number;
+  publisher_name: string;
   actor_id: number | null;
   task_category_id: number;
   task_category_name: string;

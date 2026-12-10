@@ -6,71 +6,67 @@
   @if (loading()) {
     <p class="list-status">{{ text.loading }}</p>
   } @else {
-    <h1>{{ text.responsesTitle }}</h1>
-    @if (assignments().length === 0) {
-      <p class="list-status">{{ text.responsesEmpty }}</p>
-    } @else {
-      <ul class="task-list">
-        @for (row of assignments(); track row.id) {
-          <li class="task-card">
-            <a [routerLink]="['/tasks', row.task_id]">{{ text.orderPrefix }}{{ row.task_id }}</a>
-            <p>{{ actorStatusLabel[row.actor_status] }}</p>
-          </li>
-        }
-      </ul>
-    }
+    <h1>{{ text.feedTitle }}</h1>
 
-    <h2>{{ text.feedTitle }}</h2>
+    <div class="board-layout">
+      <aside class="feed-filters" aria-labelledby="filters-title">
+        <h2 id="filters-title">{{ text.filters.title }}</h2>
 
-    <div class="feed-filters">
-      <h3>{{ text.filters.title }}</h3>
-
-      <fieldset class="filter-group">
-        <legend>{{ text.filters.categories }}</legend>
-        @if (categoriesError()) {
-          <p class="list-error" role="alert">{{ categoriesError() }}</p>
-        } @else if (categories().length === 0) {
-          <p class="list-status">{{ text.filters.categoriesLoading }}</p>
-        } @else {
-          <div class="category-options">
-            @for (category of categories(); track category.id) {
-              <label class="category-option">
-                <input
-                  type="checkbox"
-                  [checked]="isCategorySelected(category.id)"
-                  (change)="toggleCategory(category.id, $any($event.target).checked)"
-                />
-                <span>{{ category.name }}</span>
-              </label>
-            }
-          </div>
-        }
-      </fieldset>
-
-      <div class="filter-row">
         <label>
-          {{ text.filters.priceFrom }}
+          {{ text.filters.search }}
           <input
-            type="number"
-            min="0"
-            step="1"
-            [(ngModel)]="priceMin"
+            type="search"
+            [(ngModel)]="searchQuery"
             [ngModelOptions]="{ standalone: true }"
+            (keyup.enter)="applyFilters()"
           />
         </label>
-        <label>
-          {{ text.filters.priceTo }}
-          <input
-            type="number"
-            min="0"
-            step="1"
-            [(ngModel)]="priceMax"
-            [ngModelOptions]="{ standalone: true }"
-          />
-        </label>
-      </div>
 
-      <div class="filter-row">
+        <fieldset class="filter-group">
+          <legend>{{ text.filters.categories }}</legend>
+          @if (categoriesError()) {
+            <p class="list-error" role="alert">{{ categoriesError() }}</p>
+          } @else if (categories().length === 0) {
+            <p class="list-status">{{ text.filters.categoriesLoading }}</p>
+          } @else {
+            <div class="category-options">
+              @for (category of categories(); track category.id) {
+                <label class="category-option">
+                  <input
+                    type="checkbox"
+                    [checked]="isCategorySelected(category.id)"
+                    (change)="toggleCategory(category.id, $any($event.target).checked)"
+                  />
+                  <span>{{ category.name }}</span>
+                </label>
+              }
+            </div>
+          }
+        </fieldset>
+
+        <div class="filter-row">
+          <label>
+            {{ text.filters.priceFrom }}
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="priceMin"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+          <label>
+            {{ text.filters.priceTo }}
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="priceMax"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+        </div>
+
         <label>
           {{ text.filters.sort }}
           <select [(ngModel)]="sortKey" [ngModelOptions]="{ standalone: true }">
@@ -79,33 +75,65 @@
             <option value="price:desc">{{ text.filters.sortPriceDesc }}</option>
           </select>
         </label>
-        <label>
-          {{ text.filters.logic }}
-          <select [(ngModel)]="filterLogic" [ngModelOptions]="{ standalone: true }">
-            <option value="and">{{ text.filters.logicAnd }}</option>
-            <option value="or">{{ text.filters.logicOr }}</option>
-          </select>
-        </label>
-      </div>
 
-      <button type="button" [disabled]="feedLoading()" (click)="applyFilters()">
-        {{ text.filters.apply }}
-      </button>
-    </div>
+        <button type="button" [disabled]="feedLoading()" (click)="applyFilters()">
+          {{ text.filters.apply }}
+        </button>
+      </aside>
 
-    @if (feedLoading()) {
-      <p class="list-status">{{ text.loading }}</p>
-    } @else if (feed().length === 0) {
-      <p class="list-status">{{ text.feedEmpty }}</p>
-    } @else {
-      <ul class="task-list">
-        @for (task of feed(); track task.id) {
-          <li class="task-card">
-            <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
-            <p>{{ task.task_category_name }} · {{ task.price }} ₽ · {{ statusLabel[task.status] }}</p>
-          </li>
+      <div class="feed-content">
+        @if (feedLoading()) {
+          <p class="list-status">{{ text.loading }}</p>
+        } @else if (taskCards().applied.length === 0 && taskCards().available.length === 0) {
+          <p class="list-status">{{ text.feedEmpty }}</p>
+        } @else {
+          <ul class="task-list">
+            @if (taskCards().applied.length > 0) {
+              <li class="list-divider">{{ text.appliedTitle }}</li>
+              @for (card of taskCards().applied; track card.task.id) {
+                <li class="task-card task-card-applied">
+                  <div class="task-topline">
+                    <span class="task-badge task-badge-applied">
+                      {{ actorStatusLabel[card.assignment.actor_status] }}
+                    </span>
+                    <strong class="task-price">{{ card.task.price }} ₽</strong>
+                  </div>
+                  <a class="task-title" [routerLink]="['/tasks', card.task.id]">{{
+                    card.task.title
+                  }}</a>
+                  <p class="task-meta">
+                    {{ card.task.task_category_name }} · {{ statusLabel[card.task.status] }}
+                  </p>
+                  <p class="task-publisher">
+                    {{ text.publisher }}:
+                    {{ card.task.publisher_name || text.customerPrefix + card.task.publisher_id }}
+                  </p>
+                </li>
+              }
+            }
+
+            @if (taskCards().available.length > 0) {
+              <li class="list-divider">{{ text.availableTitle }}</li>
+              @for (task of taskCards().available; track task.id) {
+                <li class="task-card task-card-available">
+                  <div class="task-topline">
+                    <span class="task-badge task-badge-available">{{ text.openForResponses }}</span>
+                    <strong class="task-price">{{ task.price }} ₽</strong>
+                  </div>
+                  <a class="task-title" [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+                  <p class="task-meta">
+                    {{ task.task_category_name }} · {{ statusLabel[task.status] }}
+                  </p>
+                  <p class="task-publisher">
+                    {{ text.publisher }}:
+                    {{ task.publisher_name || text.customerPrefix + task.publisher_id }}
+                  </p>
+                </li>
+              }
+            }
+          </ul>
         }
-      </ul>
-    }
+      </div>
+    </div>
   }
 </section>

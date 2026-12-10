@@ -33,7 +33,9 @@ type OpenPopover = 'notifications' | 'messages' | 'user' | null;
       <div class="dashboard-header-inner">
         <app-dashboard-logo />
         <app-role-switcher />
-        <app-dashboard-search (search)="search($event)" />
+        @if (state.role() !== 'executor') {
+          <app-dashboard-search (search)="search($event)" />
+        }
         <div class="header-actions">
           <app-theme-toggle />
           <app-notifications-button

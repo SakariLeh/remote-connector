@@ -1,17 +1,12 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin, skip } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { DASHBOARD_TEXT } from '../dashboard-text';
 import { DashboardStateService } from '../../../services/dashboard-state-service';
-import {
-  TaskCategory,
-  TaskCategoryService,
-} from '../../../services/task-category-service';
+import { TaskCategory, TaskCategoryService } from '../../../services/task-category-service';
 import {
   ACTOR_STATUS_LABEL,
-  FilterLogic,
   TASK_STATUS_LABEL,
   Task,
   TaskAssignment,
@@ -20,6 +15,11 @@ import {
 } from '../../../services/task-service';
 
 type SortOption = 'created_at:desc' | 'price:asc' | 'price:desc';
+
+interface AppliedTaskCard {
+  task: Task;
+  assignment: TaskAssignment;
+}
 
 @Component({
   selector: 'app-executor-board',
@@ -37,7 +37,26 @@ export class ExecutorBoardComponent implements OnInit {
   protected readonly statusLabel = TASK_STATUS_LABEL;
   protected readonly actorStatusLabel = ACTOR_STATUS_LABEL;
   protected readonly assignments = signal<TaskAssignment[]>([]);
+  protected readonly assignmentTasks = signal<Task[]>([]);
   protected readonly feed = signal<Task[]>([]);
+  private readonly filterRevision = signal(0);
+  protected readonly taskCards = computed(() => {
+    this.filterRevision();
+    const assignmentTasks = this.assignmentTasks();
+    const assignedIds = new Set(assignmentTasks.map((task) => task.id));
+    const tasksById = new Map(assignmentTasks.map((task) => [task.id, task]));
+    const applied: AppliedTaskCard[] = this.assignments()
+      .flatMap((assignment) => {
+        const task = tasksById.get(assignment.task_id);
+        return task ? [{ task, assignment }] : [];
+      })
+      .filter(({ task }) => this.matchesFilters(task))
+      .sort((left, right) => this.compareTasks(left.task, right.task));
+    return {
+      applied,
+      available: this.feed().filter((task) => !assignedIds.has(task.id)),
+    };
+  });
   protected readonly categories = signal<TaskCategory[]>([]);
   protected readonly loading = signal(true);
   protected readonly feedLoading = signal(false);
@@ -47,18 +66,8 @@ export class ExecutorBoardComponent implements OnInit {
   protected selectedCategoryIds: number[] = [];
   protected priceMin = '';
   protected priceMax = '';
+  protected searchQuery = this.state.catalogSearch();
   protected sortKey: SortOption = 'created_at:desc';
-  protected filterLogic: FilterLogic = 'and';
-
-  constructor() {
-    toObservable(this.state.catalogSearch)
-      .pipe(skip(1), takeUntilDestroyed())
-      .subscribe(() => {
-        if (!this.loading()) {
-          this.loadFeed();
-        }
-      });
-  }
 
   ngOnInit(): void {
     this.load();
@@ -80,6 +89,8 @@ export class ExecutorBoardComponent implements OnInit {
   }
 
   protected applyFilters(): void {
+    this.state.setCatalogSearch(this.searchQuery);
+    this.filterRevision.update((revision) => revision + 1);
     this.loadFeed();
   }
 
@@ -93,7 +104,23 @@ export class ExecutorBoardComponent implements OnInit {
       next: ({ assignments, feed }) => {
         this.assignments.set(assignments);
         this.feed.set(feed);
-        this.loading.set(false);
+        if (assignments.length === 0) {
+          this.assignmentTasks.set([]);
+          this.loading.set(false);
+          return;
+        }
+        forkJoin(
+          assignments.map((assignment) => this.tasksApi.getTask(assignment.task_id)),
+        ).subscribe({
+          next: (tasks) => {
+            this.assignmentTasks.set(tasks);
+            this.loading.set(false);
+          },
+          error: (message: string) => {
+            this.error.set(message);
+            this.loading.set(false);
+          },
+        });
       },
       error: (message: string) => {
         this.error.set(message);
@@ -129,6 +156,43 @@ export class ExecutorBoardComponent implements OnInit {
     });
   }
 
+  private matchesFilters(task: Task): boolean {
+    if (
+      this.selectedCategoryIds.length > 0 &&
+      !this.selectedCategoryIds.includes(task.task_category_id)
+    ) {
+      return false;
+    }
+
+    const min = this.priceMin.trim();
+    const max = this.priceMax.trim();
+    if (min && task.price < Number(min)) {
+      return false;
+    }
+    if (max && task.price > Number(max)) {
+      return false;
+    }
+
+    const search = this.searchQuery.trim().toLocaleLowerCase();
+    return (
+      !search ||
+      [task.title, task.description, task.task_category_name]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(search)
+    );
+  }
+
+  private compareTasks(left: Task, right: Task): number {
+    if (this.sortKey === 'price:asc') {
+      return left.price - right.price;
+    }
+    if (this.sortKey === 'price:desc') {
+      return right.price - left.price;
+    }
+    return Date.parse(right.created_at) - Date.parse(left.created_at);
+  }
+
   private buildQuery(): TaskQueryOptions {
     const filters: string[] = [];
     const categoryIds = this.selectedCategoryIds;
@@ -147,13 +211,13 @@ export class ExecutorBoardComponent implements OnInit {
       filters.push(`price:lte:${max}`);
     }
 
-    const search = this.state.catalogSearch().trim();
+    const search = this.searchQuery.trim();
     if (search) {
       filters.push(`search:contains:${search}`);
     }
 
     return {
-      logic: this.filterLogic,
+      logic: 'and',
       filters,
       sorts: [this.sortKey],
     };

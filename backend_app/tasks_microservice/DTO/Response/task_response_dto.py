@@ -17,5 +17,6 @@ class TaskResponseDTO(BaseModel):
     price: int
     created_at: datetime.datetime
     updated_at: datetime.datetime
+    publisher_name: str = ""
 
     model_config = ConfigDict(from_attributes=True)

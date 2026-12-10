@@ -3,6 +3,7 @@ from typing import Sequence
 from sqlalchemy import Select, desc, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend_app.identity_microservice.entities import UserEntity
 from backend_app.shared.querying import (
     FilterClause,
     FilterLogic,
@@ -15,10 +16,11 @@ from backend_app.tasks_microservice.entities import TaskCategoryEntity, TaskEnti
 from backend_app.tasks_microservice.querying import task_query_fields
 
 
-def _to_response(task: TaskEntity, category_name: str) -> TaskResponseDTO:
+def _to_response(task: TaskEntity, category_name: str, publisher_name: str) -> TaskResponseDTO:
     return TaskResponseDTO(
         id=task.id,
         publisher_id=task.publisher_id,
+        publisher_name=publisher_name or "",
         actor_id=task.actor_id,
         task_category_id=task.category_id,
         task_category_name=category_name,
@@ -31,10 +33,11 @@ def _to_response(task: TaskEntity, category_name: str) -> TaskResponseDTO:
     )
 
 
-def _with_category() -> Select[tuple[TaskEntity, str]]:
-    return select(TaskEntity, TaskCategoryEntity.name).join(
-        TaskCategoryEntity,
-        TaskCategoryEntity.id == TaskEntity.category_id,
+def _with_category() -> Select[tuple[TaskEntity, str, str]]:
+    return (
+        select(TaskEntity, TaskCategoryEntity.name, UserEntity.name)
+        .join(TaskCategoryEntity, TaskCategoryEntity.id == TaskEntity.category_id)
+        .join(UserEntity, UserEntity.id == TaskEntity.publisher_id)
     )
 
 
@@ -111,9 +114,14 @@ class TaskRepository:
         row = result.one_or_none()
         if row is None:
             return None
-        task, category_name = row
-        return _to_response(task, category_name)
+        task, category_name, publisher_name = row
+        return _to_response(task, category_name, publisher_name)
 
-    async def _many(self, stmt: Select[tuple[TaskEntity, str]]) -> list[TaskResponseDTO]:
+    async def _many(
+        self, stmt: Select[tuple[TaskEntity, str, str]]
+    ) -> list[TaskResponseDTO]:
         result = await self.db.execute(stmt)
-        return [_to_response(task, category_name) for task, category_name in result.all()]
+        return [
+            _to_response(task, category_name, publisher_name)
+            for task, category_name, publisher_name in result.all()
+        ]
