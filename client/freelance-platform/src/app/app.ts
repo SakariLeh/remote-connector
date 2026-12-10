@@ -51,6 +51,9 @@ export class App {
 
   protected openCabinet(role: UserRole): void {
     this.dashboardState.setRole(role);
+    if (role === 'executor') {
+      this.dashboardState.setExecutorView('feed');
+    }
     this.closeUserMenu();
   }
 

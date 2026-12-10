@@ -1,0 +1,136 @@
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.executor-portfolio h1 {
+  margin: 0;
+  color: var(--dashboard-text);
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--dashboard-muted);
+  font-size: 0.9rem;
+}
+
+.back-link {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius-sm);
+  background: var(--dashboard-surface);
+  color: var(--dashboard-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back-link:hover {
+  border-color: color-mix(in srgb, var(--dashboard-accent) 40%, var(--dashboard-border));
+  color: var(--dashboard-accent);
+}
+
+.portfolio-sections {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.portfolio-section h2 {
+  margin: 0 0 0.85rem;
+  color: var(--dashboard-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.list-status {
+  margin: 0;
+  color: var(--dashboard-muted);
+}
+
+.list-error {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dashboard-danger-border);
+  border-radius: var(--dashboard-radius-sm);
+  color: var(--dashboard-danger-text);
+  background: var(--dashboard-danger-bg);
+}
+
+.task-list {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-card {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+  background: var(--dashboard-surface);
+}
+
+.task-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.task-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.task-badge-completed {
+  color: var(--dashboard-success-text, var(--dashboard-accent));
+  background: var(
+    --dashboard-success-bg,
+    color-mix(in srgb, var(--dashboard-accent) 10%, transparent)
+  );
+}
+
+.task-badge-rejected {
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.task-price {
+  color: var(--dashboard-text);
+  white-space: nowrap;
+}
+
+.task-title {
+  color: var(--dashboard-text);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.task-title:hover {
+  color: var(--dashboard-accent);
+}
+
+.task-meta,
+.task-publisher {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 0.9rem;
+}

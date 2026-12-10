@@ -10,11 +10,11 @@ import {
   TASK_STATUS_LABEL,
   Task,
   TaskAssignment,
-  TaskQueryOptions,
   TaskService,
 } from '../../../services/task-service';
+import { isLiveAssignment } from '../executor-assignment';
 
-type SortOption = 'created_at:desc' | 'price:asc' | 'price:desc';
+type BudgetFilter = 'all' | 'under100' | 'over100';
 
 interface AppliedTaskCard {
   task: Task;
@@ -39,59 +39,83 @@ export class ExecutorBoardComponent implements OnInit {
   protected readonly assignments = signal<TaskAssignment[]>([]);
   protected readonly assignmentTasks = signal<Task[]>([]);
   protected readonly feed = signal<Task[]>([]);
-  private readonly filterRevision = signal(0);
+  protected readonly selectedCategoryId = signal<number | null>(null);
+  protected readonly budgetFilter = signal<BudgetFilter>('all');
+  protected readonly searchQuery = signal(this.state.catalogSearch());
+
+  private readonly myAssignmentTaskIds = computed(
+    () => new Set(this.assignmentTasks().map((task) => task.id)),
+  );
+
+  protected readonly openFeed = computed(() => {
+    const assigned = this.myAssignmentTaskIds();
+    return this.feed().filter((task) => !assigned.has(task.id));
+  });
+
+  protected readonly categoryCounts = computed(() => {
+    const counts = new Map<number, number>();
+    for (const task of this.openFeed()) {
+      counts.set(task.task_category_id, (counts.get(task.task_category_id) ?? 0) + 1);
+    }
+    return counts;
+  });
+
   protected readonly taskCards = computed(() => {
-    this.filterRevision();
     const assignmentTasks = this.assignmentTasks();
-    const assignedIds = new Set(assignmentTasks.map((task) => task.id));
     const tasksById = new Map(assignmentTasks.map((task) => [task.id, task]));
+    const userId = this.state.user()?.id ?? null;
+
     const applied: AppliedTaskCard[] = this.assignments()
       .flatMap((assignment) => {
         const task = tasksById.get(assignment.task_id);
         return task ? [{ task, assignment }] : [];
       })
+      .filter(({ task, assignment }) => isLiveAssignment(task, assignment, userId))
       .filter(({ task }) => this.matchesFilters(task))
       .sort((left, right) => this.compareTasks(left.task, right.task));
+
     return {
       applied,
-      available: this.feed().filter((task) => !assignedIds.has(task.id)),
+      available: this.openFeed()
+        .filter((task) => this.matchesFilters(task))
+        .sort((left, right) => this.compareTasks(left, right)),
     };
   });
+
   protected readonly categories = signal<TaskCategory[]>([]);
   protected readonly loading = signal(true);
-  protected readonly feedLoading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly categoriesError = signal<string | null>(null);
-
-  protected selectedCategoryIds: number[] = [];
-  protected priceMin = '';
-  protected priceMax = '';
-  protected searchQuery = this.state.catalogSearch();
-  protected sortKey: SortOption = 'created_at:desc';
 
   ngOnInit(): void {
     this.load();
     this.loadCategories();
   }
 
-  protected toggleCategory(categoryId: number, checked: boolean): void {
-    if (checked) {
-      if (!this.selectedCategoryIds.includes(categoryId)) {
-        this.selectedCategoryIds = [...this.selectedCategoryIds, categoryId];
-      }
-      return;
-    }
-    this.selectedCategoryIds = this.selectedCategoryIds.filter((id) => id !== categoryId);
+  protected selectCategory(categoryId: number | null): void {
+    this.selectedCategoryId.set(categoryId);
   }
 
-  protected isCategorySelected(categoryId: number): boolean {
-    return this.selectedCategoryIds.includes(categoryId);
+  protected selectBudget(filter: BudgetFilter): void {
+    this.budgetFilter.set(filter);
   }
 
-  protected applyFilters(): void {
-    this.state.setCatalogSearch(this.searchQuery);
-    this.filterRevision.update((revision) => revision + 1);
-    this.loadFeed();
+  protected onSearchInput(value: string): void {
+    this.searchQuery.set(value);
+    this.state.setCatalogSearch(value);
+  }
+
+  protected clearSearch(): void {
+    this.searchQuery.set('');
+    this.state.setCatalogSearch('');
+  }
+
+  protected openPortfolio(): void {
+    this.state.setExecutorView('portfolio');
+  }
+
+  protected categoryCount(categoryId: number): number {
+    return this.categoryCounts().get(categoryId) ?? 0;
   }
 
   private load(): void {
@@ -99,7 +123,7 @@ export class ExecutorBoardComponent implements OnInit {
     this.error.set(null);
     forkJoin({
       assignments: this.tasksApi.myAssignments(),
-      feed: this.tasksApi.filtered(this.buildQuery()),
+      feed: this.tasksApi.filtered({ sorts: ['created_at:desc'] }),
     }).subscribe({
       next: ({ assignments, feed }) => {
         this.assignments.set(assignments);
@@ -129,21 +153,6 @@ export class ExecutorBoardComponent implements OnInit {
     });
   }
 
-  private loadFeed(): void {
-    this.feedLoading.set(true);
-    this.error.set(null);
-    this.tasksApi.filtered(this.buildQuery()).subscribe({
-      next: (feed) => {
-        this.feed.set(feed);
-        this.feedLoading.set(false);
-      },
-      error: (message: string) => {
-        this.error.set(message);
-        this.feedLoading.set(false);
-      },
-    });
-  }
-
   private loadCategories(): void {
     this.categoriesApi.getCategories().subscribe({
       next: (categories) => {
@@ -157,23 +166,20 @@ export class ExecutorBoardComponent implements OnInit {
   }
 
   private matchesFilters(task: Task): boolean {
-    if (
-      this.selectedCategoryIds.length > 0 &&
-      !this.selectedCategoryIds.includes(task.task_category_id)
-    ) {
+    const categoryId = this.selectedCategoryId();
+    if (categoryId != null && task.task_category_id !== categoryId) {
       return false;
     }
 
-    const min = this.priceMin.trim();
-    const max = this.priceMax.trim();
-    if (min && task.price < Number(min)) {
+    const budget = this.budgetFilter();
+    if (budget === 'under100' && task.price >= 100_000) {
       return false;
     }
-    if (max && task.price > Number(max)) {
+    if (budget === 'over100' && task.price < 100_000) {
       return false;
     }
 
-    const search = this.searchQuery.trim().toLocaleLowerCase();
+    const search = this.searchQuery().trim().toLocaleLowerCase();
     return (
       !search ||
       [task.title, task.description, task.task_category_name]
@@ -184,42 +190,6 @@ export class ExecutorBoardComponent implements OnInit {
   }
 
   private compareTasks(left: Task, right: Task): number {
-    if (this.sortKey === 'price:asc') {
-      return left.price - right.price;
-    }
-    if (this.sortKey === 'price:desc') {
-      return right.price - left.price;
-    }
     return Date.parse(right.created_at) - Date.parse(left.created_at);
-  }
-
-  private buildQuery(): TaskQueryOptions {
-    const filters: string[] = [];
-    const categoryIds = this.selectedCategoryIds;
-    if (categoryIds.length === 1) {
-      filters.push(`category_id:eq:${categoryIds[0]}`);
-    } else if (categoryIds.length > 1) {
-      filters.push(`category_id:in:${categoryIds.join(',')}`);
-    }
-
-    const min = String(this.priceMin ?? '').trim();
-    const max = String(this.priceMax ?? '').trim();
-    if (min) {
-      filters.push(`price:gte:${min}`);
-    }
-    if (max) {
-      filters.push(`price:lte:${max}`);
-    }
-
-    const search = this.searchQuery.trim();
-    if (search) {
-      filters.push(`search:contains:${search}`);
-    }
-
-    return {
-      logic: 'and',
-      filters,
-      sorts: [this.sortKey],
-    };
   }
 }

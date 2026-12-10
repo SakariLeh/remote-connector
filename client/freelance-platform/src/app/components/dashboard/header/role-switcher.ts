@@ -50,6 +50,9 @@ export class RoleSwitcherComponent {
 
   select(role: UserRole): void {
     this.state.setRole(role);
+    if (role === 'executor') {
+      this.state.setExecutorView('feed');
+    }
   }
 
   onArrow(event: KeyboardEvent, role: UserRole): void {

@@ -51,9 +51,16 @@ export class TaskComponent implements OnInit {
     this.load(id);
   }
 
-  protected backToMyTasks(event: Event): void {
+  protected backToCatalog(event: Event): void {
     event.preventDefault();
-    this.dashboardState.setRole('customer');
+    const user = this.auth.user();
+    const task = this.task();
+    if (user && task && user.id === task.publisher_id) {
+      this.dashboardState.setRole('customer');
+    } else {
+      this.dashboardState.setRole('executor');
+      this.dashboardState.setExecutorView('feed');
+    }
     void this.router.navigate(['/dashboard']);
   }
 

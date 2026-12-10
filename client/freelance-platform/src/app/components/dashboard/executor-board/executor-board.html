@@ -6,85 +6,119 @@
   @if (loading()) {
     <p class="list-status">{{ text.loading }}</p>
   } @else {
-    <h1>{{ text.feedTitle }}</h1>
+    <div class="page-header">
+      <div>
+        <h1>{{ text.feedTitle }}</h1>
+        <p class="page-subtitle">{{ text.feedSubtitle }}</p>
+      </div>
+      <button type="button" class="portfolio-link" (click)="openPortfolio()">
+        {{ text.portfolioLink }}
+      </button>
+    </div>
 
     <div class="board-layout">
-      <aside class="feed-filters" aria-labelledby="filters-title">
-        <h2 id="filters-title">{{ text.filters.title }}</h2>
-
-        <label>
-          {{ text.filters.search }}
-          <input
-            type="search"
-            [(ngModel)]="searchQuery"
-            [ngModelOptions]="{ standalone: true }"
-            (keyup.enter)="applyFilters()"
-          />
-        </label>
-
-        <fieldset class="filter-group">
-          <legend>{{ text.filters.categories }}</legend>
-          @if (categoriesError()) {
-            <p class="list-error" role="alert">{{ categoriesError() }}</p>
-          } @else if (categories().length === 0) {
-            <p class="list-status">{{ text.filters.categoriesLoading }}</p>
-          } @else {
-            <div class="category-options">
+      <aside class="filter-sidebar" [attr.aria-label]="text.filters.title">
+        <div>
+          <div class="filter-section-title">{{ text.filters.specialization }}</div>
+          <div class="filter-options">
+            <button
+              type="button"
+              class="filter-option"
+              [class.selected]="selectedCategoryId() === null"
+              (click)="selectCategory(null)"
+            >
+              <span>{{ text.filters.allCategories }}</span>
+              <span class="filter-count">{{ openFeed().length }}</span>
+            </button>
+            @if (categoriesError()) {
+              <p class="list-error" role="alert">{{ categoriesError() }}</p>
+            } @else if (categories().length === 0) {
+              <p class="list-status">{{ text.filters.categoriesLoading }}</p>
+            } @else {
               @for (category of categories(); track category.id) {
-                <label class="category-option">
-                  <input
-                    type="checkbox"
-                    [checked]="isCategorySelected(category.id)"
-                    (change)="toggleCategory(category.id, $any($event.target).checked)"
-                  />
+                <button
+                  type="button"
+                  class="filter-option"
+                  [class.selected]="selectedCategoryId() === category.id"
+                  (click)="selectCategory(category.id)"
+                >
                   <span>{{ category.name }}</span>
-                </label>
+                  <span class="filter-count">{{ categoryCount(category.id) }}</span>
+                </button>
               }
-            </div>
-          }
-        </fieldset>
-
-        <div class="filter-row">
-          <label>
-            {{ text.filters.priceFrom }}
-            <input
-              type="number"
-              min="0"
-              step="1"
-              [(ngModel)]="priceMin"
-              [ngModelOptions]="{ standalone: true }"
-            />
-          </label>
-          <label>
-            {{ text.filters.priceTo }}
-            <input
-              type="number"
-              min="0"
-              step="1"
-              [(ngModel)]="priceMax"
-              [ngModelOptions]="{ standalone: true }"
-            />
-          </label>
+            }
+          </div>
         </div>
 
-        <label>
-          {{ text.filters.sort }}
-          <select [(ngModel)]="sortKey" [ngModelOptions]="{ standalone: true }">
-            <option value="created_at:desc">{{ text.filters.sortCreatedDesc }}</option>
-            <option value="price:asc">{{ text.filters.sortPriceAsc }}</option>
-            <option value="price:desc">{{ text.filters.sortPriceDesc }}</option>
-          </select>
-        </label>
+        <div class="filter-budget">
+          <div class="filter-section-title">{{ text.filters.budget }}</div>
+          <div class="filter-options">
+            <button
+              type="button"
+              class="filter-option"
+              [class.selected]="budgetFilter() === 'all'"
+              (click)="selectBudget('all')"
+            >
+              <span>{{ text.filters.budgetAny }}</span>
+            </button>
+            <button
+              type="button"
+              class="filter-option"
+              [class.selected]="budgetFilter() === 'under100'"
+              (click)="selectBudget('under100')"
+            >
+              <span>{{ text.filters.budgetUnder100 }}</span>
+            </button>
+            <button
+              type="button"
+              class="filter-option"
+              [class.selected]="budgetFilter() === 'over100'"
+              (click)="selectBudget('over100')"
+            >
+              <span>{{ text.filters.budgetOver100 }}</span>
+            </button>
+          </div>
+        </div>
 
-        <button type="button" [disabled]="feedLoading()" (click)="applyFilters()">
-          {{ text.filters.apply }}
-        </button>
+        <div class="filter-hint">
+          <strong>{{ text.filters.hintTitle }}</strong>
+          <span>{{ text.filters.hintBody }}</span>
+        </div>
       </aside>
 
       <div class="feed-content">
-        @if (feedLoading()) {
-          <p class="list-status">{{ text.loading }}</p>
-        } @else if (taskCards().applied.length === 0 && taskCards().available.length === 0) {
+        <div class="search-bar">
+          <div class="search-input-wrap">
+            <svg
+              class="search-icon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              class="search-input"
+              [placeholder]="text.filters.searchPlaceholder"
+              [ngModel]="searchQuery()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="onSearchInput($event)"
+            />
+          </div>
+          @if (searchQuery().trim()) {
+            <button type="button" class="search-clear" (click)="clearSearch()">
+              {{ text.filters.clearSearch }}
+            </button>
+          }
+        </div>
+
+        @if (taskCards().applied.length === 0 && taskCards().available.length === 0) {
           <p class="list-status">{{ text.feedEmpty }}</p>
         } @else {
           <ul class="task-list">

@@ -8,6 +8,8 @@
     <main class="dashboard-main">
       @if (state.role() === 'customer') {
         <app-customer-orders />
+      } @else if (state.executorView() === 'portfolio') {
+        <app-executor-portfolio />
       } @else {
         <app-executor-board />
       }
