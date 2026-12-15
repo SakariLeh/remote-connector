@@ -1,0 +1,105 @@
+<section class="executor-portfolio">
+  <div class="page-header">
+    <div>
+      <h1>{{ text.title }}</h1>
+      <p class="page-subtitle">{{ text.subtitle }}</p>
+    </div>
+    <button type="button" class="back-link" (click)="backToFeed()">
+      ← {{ text.backToFeed }}
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="list-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="list-status">{{ text.loading }}</p>
+  } @else {
+    <div class="portfolio-sections">
+      <section class="portfolio-section" aria-labelledby="completed-title">
+        <h2 id="completed-title">{{ text.completed }}</h2>
+        @if (sections().completed.length === 0) {
+          <p class="list-status">{{ text.empty }}</p>
+        } @else {
+          <ul class="task-list">
+            @for (card of sections().completed; track card.task.id) {
+              <li class="task-card">
+                <div class="task-topline">
+                  <span class="task-badge task-badge-completed">{{ card.label }}</span>
+                  <strong class="task-price">{{ card.task.price }} ₽</strong>
+                </div>
+                <a class="task-title" [routerLink]="['/tasks', card.task.id]">{{
+                  card.task.title
+                }}</a>
+                <p class="task-meta">
+                  {{ card.task.task_category_name }} · {{ statusLabel[card.task.status] }}
+                </p>
+                <p class="task-publisher">
+                  {{ text.publisher }}:
+                  {{ card.task.publisher_name || text.customerPrefix + card.task.publisher_id }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="portfolio-section" aria-labelledby="customer-declined-title">
+        <h2 id="customer-declined-title">{{ text.customerDeclined }}</h2>
+        @if (sections().customerDeclined.length === 0) {
+          <p class="list-status">{{ text.empty }}</p>
+        } @else {
+          <ul class="task-list">
+            @for (card of sections().customerDeclined; track card.task.id) {
+              <li class="task-card">
+                <div class="task-topline">
+                  <span class="task-badge task-badge-rejected">{{ card.label }}</span>
+                  <strong class="task-price">{{ card.task.price }} ₽</strong>
+                </div>
+                <a class="task-title" [routerLink]="['/tasks', card.task.id]">{{
+                  card.task.title
+                }}</a>
+                <p class="task-meta">
+                  {{ card.task.task_category_name }} · {{ statusLabel[card.task.status] }}
+                </p>
+                <p class="task-publisher">
+                  {{ text.publisher }}:
+                  {{ card.task.publisher_name || text.customerPrefix + card.task.publisher_id }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="portfolio-section" aria-labelledby="executor-declined-title">
+        <h2 id="executor-declined-title">{{ text.executorDeclined }}</h2>
+        @if (sections().executorDeclined.length === 0) {
+          <p class="list-status">{{ text.empty }}</p>
+        } @else {
+          <ul class="task-list">
+            @for (card of sections().executorDeclined; track card.task.id) {
+              <li class="task-card">
+                <div class="task-topline">
+                  <span class="task-badge task-badge-rejected">{{ card.label }}</span>
+                  <strong class="task-price">{{ card.task.price }} ₽</strong>
+                </div>
+                <a class="task-title" [routerLink]="['/tasks', card.task.id]">{{
+                  card.task.title
+                }}</a>
+                <p class="task-meta">
+                  {{ card.task.task_category_name }} · {{ statusLabel[card.task.status] }}
+                </p>
+                <p class="task-publisher">
+                  {{ text.publisher }}:
+                  {{ card.task.publisher_name || text.customerPrefix + card.task.publisher_id }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</section>
