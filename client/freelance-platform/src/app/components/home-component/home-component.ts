@@ -5,8 +5,10 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  PLATFORM_ID,
   signal,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   TaskCategory,
@@ -83,6 +85,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     this.categoriesApi.getCategories().subscribe({
       next: (categories) => {
         this.categories.set(categories);

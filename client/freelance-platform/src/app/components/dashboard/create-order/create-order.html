@@ -4,45 +4,31 @@
   </button>
 
   @if (open()) {
-    <form class="create-order-form" [formGroup]="form" (ngSubmit)="submit()">
+    <form class="create-order-form" (ngSubmit)="submit()">
       <h2>{{ text.title }}</h2>
-
-      <label>
-        {{ text.fields.title }}
-        <input type="text" formControlName="title" autocomplete="off" />
-      </label>
-
-      <label>
-        {{ text.fields.description }}
-        <textarea formControlName="description" rows="4"></textarea>
-      </label>
-
-      <label>
-        {{ text.fields.price }}
-        <input type="number" formControlName="price" min="1" step="1" />
-      </label>
-
-      <label>
-        {{ text.fields.category }}
-        <select formControlName="task_category_id">
-          <option [ngValue]="0" disabled>{{ text.fields.categoryPlaceholder }}</option>
-          @for (category of categories(); track category.id) {
-            <option [ngValue]="category.id">{{ category.name }}</option>
-          }
-        </select>
-      </label>
-
+      <app-order-card
+        mode="create"
+        [draft]="draft()"
+        [categories]="categories()"
+        [publisherName]="publisherName()"
+        (draftChange)="updateDraft($event)"
+      />
+      @for (errorText of fieldErrors() | keyvalue; track errorText.key) {
+        <p class="create-order-error" role="alert">{{ errorText.value }}</p>
+      }
       @if (categoriesError()) {
         <p class="create-order-error" role="alert">{{ categoriesError() }}</p>
       }
-
       @if (error()) {
         <p class="create-order-error" role="alert">{{ error() }}</p>
       }
-
-      <button type="submit" [disabled]="pending() || form.invalid">
-        {{ pending() ? text.submitting : text.submit }}
-      </button>
+      <div class="create-order-actions">
+        <button type="submit" [disabled]="pending()">
+          {{ pending() ? text.submitting : text.submit }}
+        </button>
+        <button type="button" class="draft-button" [disabled]="pending()" (click)="saveDraft()">Сохранить черновик</button>
+        <button type="button" class="cancel-button" [disabled]="pending()" (click)="cancel()">Отмена</button>
+      </div>
     </form>
   }
 </div>

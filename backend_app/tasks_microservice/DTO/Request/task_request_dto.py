@@ -1,3 +1,5 @@
+import datetime
+
 from pydantic import BaseModel
 
 from backend_app.tasks_microservice.types import TaskStatusTypes
@@ -11,3 +13,4 @@ class TaskRequestDTO(BaseModel):
     status: TaskStatusTypes | None = None
     actor_id: int | None = None
     task_category_id: int | None = None
+    deadline: datetime.datetime | None = None

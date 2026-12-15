@@ -15,6 +15,7 @@ class TaskResponseDTO(BaseModel):
     description: str
     status: TaskStatusTypes
     price: int
+    deadline: datetime.datetime | None = None
     created_at: datetime.datetime
     updated_at: datetime.datetime
     publisher_name: str = ""

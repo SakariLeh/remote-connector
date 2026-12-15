@@ -88,6 +88,27 @@
   white-space: nowrap;
 }
 
+.deadline-line {
+  width: fit-content;
+  padding: .35rem .55rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 999px;
+  color: var(--dashboard-muted);
+  font-size: .78rem;
+}
+
+.deadline-line.urgent {
+  color: #92400e;
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.deadline-line.overdue {
+  color: #991b1b;
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
 .responses-block {
   display: grid;
   gap: 0.65rem;

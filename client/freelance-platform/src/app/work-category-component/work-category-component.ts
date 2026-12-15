@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -44,6 +45,11 @@ export class WorkCategoryComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) {
+      this.loading.set(false);
+      this.tasksLoading.set(false);
+      return;
+    }
     const rawId = this.params().get('id');
     const id = rawId ? Number(rawId) : NaN;
     if (!Number.isFinite(id) || id <= 0) {

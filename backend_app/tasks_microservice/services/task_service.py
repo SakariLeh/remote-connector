@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+import os
+from datetime import datetime, timedelta, timezone
 
 from backend_app.shared.querying import FilterClause, FilterLogic, SortClause
 from backend_app.tasks_microservice.DTO import TaskCreateDTO, TaskRequestDTO, TaskResponseDTO
@@ -8,14 +9,34 @@ from backend_app.tasks_microservice.types import TaskStatusTypes
 
 
 class TaskService:
+    _MIN_LEAD = timedelta(hours=float(os.getenv("TASK_DEADLINE_MIN_LEAD_HOURS", "1")))
+    _MAX_LEAD = timedelta(days=365 * int(os.getenv("TASK_DEADLINE_MAX_YEARS", "5")))
+
     def __init__(self, task_repository: TaskRepository):
         self.task_repo = task_repository
+
+    @classmethod
+    def validate_deadline(cls, deadline: datetime | None) -> datetime | None:
+        if deadline is None:
+            return None
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=timezone.utc)
+        deadline_utc = deadline.astimezone(timezone.utc)
+        now = datetime.now(timezone.utc)
+        if deadline_utc < now + cls._MIN_LEAD:
+            raise ValueError("Срок исполнения должен быть не раньше чем через 1 час")
+        if deadline_utc > now + cls._MAX_LEAD:
+            raise ValueError("Срок исполнения не может быть позже чем через 5 лет")
+        return deadline_utc
 
     async def create_task(self, dto: TaskCreateDTO, publisher_id: int) -> TaskResponseDTO:
         if not await self.task_repo.user_exists(publisher_id):
             raise ValueError("Publisher user not found")
 
         now = datetime.now(timezone.utc).replace(tzinfo=None)
+        deadline = self.validate_deadline(dto.deadline)
+        if deadline is not None:
+            deadline = deadline.replace(tzinfo=None)
         task = TaskEntity(
             publisher_id=publisher_id,
             actor_id=None,
@@ -24,6 +45,7 @@ class TaskService:
             description=dto.description,
             status=TaskStatusTypes.NEW,
             price=dto.price,
+            deadline=deadline,
             created_at=now,
             updated_at=now,
         )
@@ -81,6 +103,8 @@ class TaskService:
             existing.category_id = dto.task_category_id
         if dto.price is not None:
             existing.price = dto.price
+        if dto.deadline is not None:
+            existing.deadline = self.validate_deadline(dto.deadline)
         if dto.status is not None:
             existing.status = dto.status
         if dto.actor_id is not None:

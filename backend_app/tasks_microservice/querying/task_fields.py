@@ -28,4 +28,9 @@ def task_query_fields() -> dict[str, FieldSpec]:
             operators=frozenset(),
             sortable=True,
         ),
+        "deadline": FieldSpec(
+            column=TaskEntity.deadline,
+            operators=frozenset({"eq", "gte", "lte"}),
+            sortable=True,
+        ),
     }

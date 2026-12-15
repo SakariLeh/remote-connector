@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, PLATFORM_ID, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -70,6 +71,7 @@ export class ExecutorBoardComponent implements OnInit {
   protected sortKey: SortOption = 'created_at:desc';
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     this.load();
     this.loadCategories();
   }

@@ -30,6 +30,11 @@
               <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
               <strong class="task-price">{{ task.price }} ₽</strong>
             </div>
+            @if (task.deadline) {
+              <div class="deadline-line" [class.urgent]="deadlineUrgent(task.deadline)" [class.overdue]="deadlineOverdue(task.deadline)">
+                до {{ formatDeadline(task.deadline) }} · {{ relativeDeadline(task.deadline) }}
+              </div>
+            }
           </header>
 
           <div class="responses-block">

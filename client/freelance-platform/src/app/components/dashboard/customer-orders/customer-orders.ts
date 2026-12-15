@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CreateOrderComponent } from '../create-order/create-order';
 import { DASHBOARD_TEXT } from '../dashboard-text';
@@ -31,7 +32,7 @@ export class CustomerOrdersComponent implements OnInit {
   protected readonly actionPending = signal(false);
 
   ngOnInit(): void {
-    this.load();
+    if (isPlatformBrowser(inject(PLATFORM_ID))) this.load();
   }
 
   protected assignmentsFor(taskId: number): TaskAssignment[] {
@@ -59,6 +60,29 @@ export class CustomerOrdersComponent implements OnInit {
       .slice(0, 2)
       .map((part) => part.charAt(0).toUpperCase())
       .join('');
+  }
+
+  protected formatDeadline(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? 'Срок не указан'
+      : new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
+  }
+
+  protected relativeDeadline(value: string): string {
+    const diff = new Date(value).getTime() - Date.now();
+    if (diff < 0) return 'Просрочен';
+    const hours = Math.ceil(diff / 3600000);
+    return hours < 24 ? `осталось ${hours} ч` : `осталось ${Math.ceil(hours / 24)} дн`;
+  }
+
+  protected deadlineUrgent(value: string): boolean {
+    const diff = new Date(value).getTime() - Date.now();
+    return diff >= 0 && diff <= 72 * 3600000;
+  }
+
+  protected deadlineOverdue(value: string): boolean {
+    return new Date(value).getTime() < Date.now();
   }
 
   protected selectActor(taskId: number, actorId: number): void {

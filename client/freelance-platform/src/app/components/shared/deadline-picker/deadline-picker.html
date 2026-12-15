@@ -1,0 +1,93 @@
+<div class="deadline-picker">
+  <label for="deadline-input">Срок исполнения</label>
+  <div class="deadline-input-row">
+    <input
+      id="deadline-input"
+      type="text"
+      [value]="displayValue"
+      placeholder="ДД.ММ.ГГГГ ЧЧ:мм"
+      aria-label="Срок исполнения"
+      (focus)="toggle()"
+      (input)="manual.set($any($event.target).value)"
+      (change)="parseManual()"
+    />
+    <span class="timezone">{{ timezoneLabel }}</span>
+  </div>
+
+  @if (open()) {
+    <div class="deadline-popover" role="dialog" aria-label="Выбор срока исполнения">
+      <header class="picker-header">
+        <button type="button" class="nav-button" (click)="moveMonth(-1)" [disabled]="level() !== 'day'">‹</button>
+        <button type="button" class="level-title" (click)="headerClick()">
+          @if (level() === 'day') { {{ monthNames[cursor().getMonth()] }} {{ cursor().getFullYear() }} }
+          @if (level() === 'month') { {{ cursor().getFullYear() }} }
+          @if (level() === 'year') { {{ Math.floor(cursor().getFullYear() / 10) * 10 }}–{{ Math.floor(cursor().getFullYear() / 10) * 10 + 9 }} }
+          @if (level() === 'decade') { Века }
+        </button>
+        <button type="button" class="nav-button" (click)="moveMonth(1)" [disabled]="level() !== 'day'">›</button>
+      </header>
+
+      @if (level() === 'day') {
+        <div class="weekday-grid" aria-hidden="true">
+          @for (name of weekdayNames; track name) { <span>{{ name }}</span> }
+        </div>
+        <div class="day-grid">
+          @for (day of dayCells; track $index) {
+            @if (day) {
+              <button type="button" [disabled]="isPastDay(day)" [class.selected]="value() && day.toDateString() === selectedDate.toDateString()" (click)="selectDay(day)">
+                {{ day.getDate() }}
+              </button>
+            } @else { <span></span> }
+          }
+        </div>
+      }
+
+      @if (level() === 'month') {
+        <div class="level-grid">
+          @for (month of monthNames; track $index) {
+            <button type="button" (click)="selectMonth($index)">{{ month }}</button>
+          }
+        </div>
+      }
+
+      @if (level() === 'year') {
+        <div class="level-grid">
+          @for (year of yearGrid; track year) {
+            <button type="button" (click)="selectYear(year)">{{ year }}</button>
+          }
+        </div>
+      }
+
+      @if (level() === 'decade') {
+        <div class="level-grid decade-grid">
+          @for (decade of decadeGrid; track decade) {
+            <button type="button" (click)="selectDecade(decade)">{{ decade }}–{{ decade + 9 }}</button>
+          }
+        </div>
+      }
+
+      <div class="time-row">
+        <label>Время
+          <select [value]="selectedDate.getHours()" (change)="setHour(+$any($event.target).value)" aria-label="Часы">
+            @for (hour of hours; track hour) {
+              <option [value]="hour" [disabled]="hourDisabled(hour)">{{ hour.toString().padStart(2, '0') }}</option>
+            }
+          </select>
+        </label>
+        <span>:</span>
+        <label class="visually-hidden" for="minute-select">Минуты</label>
+        <select id="minute-select" [value]="selectedDate.getMinutes()" (change)="setMinute(+$any($event.target).value)" aria-label="Минуты">
+          @for (minute of minutes; track minute) {
+            <option [value]="minute" [disabled]="minuteDisabled(minute)">{{ minute.toString().padStart(2, '0') }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="picker-actions">
+        <button type="button" (click)="today()">Сегодня</button>
+        <button type="button" (click)="clear()">Очистить</button>
+        <button type="button" class="done" (click)="done()">Готово</button>
+      </div>
+    </div>
+  }
+</div>

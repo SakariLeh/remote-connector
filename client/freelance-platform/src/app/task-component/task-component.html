@@ -36,22 +36,11 @@
       </div>
     </header>
 
-    <section class="order-card">
-      <h2>Описание задачи</h2>
-      <p class="order-description">{{ selected.description }}</p>
-      <h3>Параметры заказа</h3>
-      <div class="tag-list">
-        <span>{{ selected.task_category_name }}</span>
-        <span>{{ statusLabel[selected.status] }}</span>
-      </div>
-    </section>
-
-    @if (!isPublisher(selected)) {
-      <section class="order-card customer-card">
-        <h2>Заказчик</h2>
-        <p>{{ selected.publisher_name || ('Заказчик #' + selected.publisher_id) }}</p>
-      </section>
-    }
+    <app-order-card
+      mode="view"
+      [task]="selected"
+      [publisherName]="isPublisher(selected) ? '' : (selected.publisher_name || ('Заказчик #' + selected.publisher_id))"
+    />
 
     @if (actionError()) {
       <p class="message error" role="alert">{{ actionError() }}</p>

@@ -1,7 +1,9 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { OrderCardComponent } from '../components/shared/order-card/order-card';
 import { AuthService } from '../services/auth-service';
 import { DashboardStateService } from '../services/dashboard-state-service';
 import {
@@ -15,7 +17,7 @@ import {
 
 @Component({
   selector: 'app-task',
-  imports: [RouterLink],
+  imports: [RouterLink, OrderCardComponent],
   standalone: true,
   templateUrl: './task-component.html',
   styleUrl: './task-component.css',
@@ -42,6 +44,10 @@ export class TaskComponent implements OnInit {
   protected readonly pending = signal(false);
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) {
+      this.loading.set(false);
+      return;
+    }
     const id = this.taskId();
     if (id == null) {
       this.notFound.set(true);

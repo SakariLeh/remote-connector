@@ -36,6 +36,20 @@
   font-size: 1.1rem;
 }
 
+.create-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-top: .25rem;
+}
+
+.create-order-actions .draft-button,
+.create-order-actions .cancel-button {
+  border: 1px solid var(--dashboard-border);
+  color: var(--dashboard-text);
+  background: var(--dashboard-page);
+}
+
 .create-order-form label {
   display: grid;
   gap: 0.35rem;

@@ -1,0 +1,84 @@
+<article class="order-card" [class.order-card-create]="mode() === 'create'">
+  <header class="order-summary">
+    <div class="order-status-row">
+      <span class="status-dot" aria-hidden="true"></span>
+      @if (mode() === 'view') {
+        <span>{{ task()?.status || 'new' }}</span>
+      }
+      <span class="summary-meta">{{ categoryName() }}</span>
+    </div>
+
+    <div class="summary-main">
+      @if (mode() === 'create') {
+        <label class="field title-field">
+          <span>Название</span>
+          <input
+            [value]="draft()?.title || ''"
+            (input)="update('title', $any($event.target).value)"
+            placeholder="Введите название заказа"
+            aria-label="Название заказа"
+          />
+        </label>
+      } @else {
+        <h1 [class.placeholder]="!task()?.title">{{ task()?.title || 'Введите название заказа' }}</h1>
+      }
+      <div class="order-price">
+        @if (mode() === 'create') {
+          <label class="field">
+            <span>Бюджет, ₽</span>
+            <input type="number" min="1" [value]="draft()?.price || ''" (input)="update('price', +$any($event.target).value)" placeholder="Бюджет" aria-label="Бюджет заказа" />
+          </label>
+        } @else {
+          <strong>{{ task()?.price }}</strong><span>₽</span>
+        }
+      </div>
+    </div>
+  </header>
+
+  <section class="order-card-body">
+    <h2>Описание задачи</h2>
+    @if (mode() === 'create') {
+      <label class="field">
+        <span class="visually-hidden">Описание задачи</span>
+        <textarea rows="5" [value]="draft()?.description || ''" (input)="update('description', $any($event.target).value)" placeholder="Введите описание заказа" aria-label="Описание заказа"></textarea>
+      </label>
+    } @else {
+      <p class="order-description" [class.placeholder]="!task()?.description">{{ task()?.description || 'Описание не указано' }}</p>
+    }
+
+    <h3>Параметры заказа</h3>
+    @if (mode() === 'create') {
+      <label class="field category-field">
+        <span>Категория</span>
+        <select [value]="draft()?.task_category_id || 0" (change)="update('task_category_id', +$any($event.target).value)" aria-label="Категория заказа">
+          <option [value]="0" disabled>Выберите категорию</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+      <app-deadline-picker [value]="draft()?.deadline || null" (valueChange)="update('deadline', $event)" />
+    } @else {
+      <div class="tag-list">
+        <span>{{ categoryName() }}</span>
+        @if (task()?.deadline) {
+          <span class="deadline-tag" [class.urgent]="deadlineUrgent(task()?.deadline || null)" [class.overdue]="deadlineOverdue(task()?.deadline || null)">
+            до {{ formatDeadline(task()?.deadline || null) }} · {{ relativeDeadline(task()?.deadline || null) }}
+          </span>
+        }
+      </div>
+    }
+
+    <div class="tag-list extra-fields">
+      <span class="placeholder">Теги не указаны</span>
+      <span class="placeholder">Вложений нет</span>
+    </div>
+  </section>
+
+  @if (mode() === 'view' && publisherName()) {
+    <section class="customer-card">
+      <h2>Заказчик</h2>
+      <p>{{ publisherName() }}</p>
+    </section>
+  }
+</article>

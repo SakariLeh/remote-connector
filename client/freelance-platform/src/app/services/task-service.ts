@@ -29,6 +29,7 @@ export interface Task {
   description: string;
   status: TaskStatus;
   price: number;
+  deadline: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -52,6 +53,7 @@ export interface TaskDraft {
   description: string;
   price: number;
   task_category_id: number;
+  deadline?: string | null;
 }
 
 export interface TaskUpdate {

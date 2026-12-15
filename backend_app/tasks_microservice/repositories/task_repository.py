@@ -1,4 +1,5 @@
 from typing import Sequence
+import datetime
 
 from sqlalchemy import Select, desc, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,12 @@ from backend_app.tasks_microservice.types import TaskStatusTypes
 
 
 def _to_response(task: TaskEntity, category_name: str, publisher_name: str) -> TaskResponseDTO:
+    deadline = task.deadline
+    if deadline is not None:
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=datetime.timezone.utc)
+        else:
+            deadline = deadline.astimezone(datetime.timezone.utc)
     return TaskResponseDTO(
         id=task.id,
         publisher_id=task.publisher_id,
@@ -29,6 +36,7 @@ def _to_response(task: TaskEntity, category_name: str, publisher_name: str) -> T
         description=task.description,
         status=task.status,
         price=task.price,
+        deadline=deadline,
         created_at=task.created_at,
         updated_at=task.updated_at,
     )
