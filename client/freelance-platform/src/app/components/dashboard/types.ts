@@ -7,6 +7,12 @@ export interface User {
   role: string;
 }
 
+export interface HeaderProfile {
+  name: string;
+  specialization: string;
+  email: string;
+}
+
 export interface NotificationItem {
   id: string;
   title: string;

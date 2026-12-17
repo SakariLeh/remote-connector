@@ -6,10 +6,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DashboardStateService } from './services/dashboard-state-service';
 import { AuthService } from './services/auth-service';
 import type { UserRole } from './components/dashboard/types';
+import { ToastContainer } from './components/shared/toast-container/toast-container';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, ToastContainer],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

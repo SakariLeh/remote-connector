@@ -55,6 +55,7 @@ export class ThemeService {
   private applyTheme(theme: Theme): void {
     if (this.browser) {
       this.document.documentElement.dataset['theme'] = theme;
+      this.document.documentElement.classList.toggle('dark', theme === 'dark');
     }
   }
 }
